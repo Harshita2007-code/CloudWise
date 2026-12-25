@@ -19,6 +19,7 @@
 // ============================================================================
 
 import { NextResponse } from "next/server";
+import { unwrapWorkload } from "@/lib/payload";
 import {
   validateSimulationInput,
   simulateDay,
@@ -42,7 +43,10 @@ export async function POST(request) {
     );
   }
 
-  const validation = validateSimulationInput(payload);
+  // Accepts a nested ({"workload": {…}}) or flat body — same shape as the
+  // other CloudWise endpoints.
+  const simulationInput = unwrapWorkload(payload);
+  const validation = validateSimulationInput(simulationInput);
   if (!validation.valid) {
     return NextResponse.json(
       {
@@ -54,7 +58,7 @@ export async function POST(request) {
     );
   }
 
-  const data = simulateDay(payload);
+  const data = simulateDay(simulationInput);
   return NextResponse.json({ success: true, data }, { status: 200 });
 }
 

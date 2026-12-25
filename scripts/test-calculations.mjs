@@ -389,6 +389,85 @@ async function main() {
     (viaAnalyze.json?.data?.elasticity?.hours ?? []).every((h) => h.traffic === 100)
   );
 
+  // =========================================================================
+  section("10. Regression guards for the two bugs fixed during verification");
+  // =========================================================================
+  //  BUG 1 — on-premise paise drift. The old code rounded the per-unit monthly
+  //  figure (₹9,666.67) and then multiplied, giving ₹19,333.34. Correct:
+  //  2 units × ₹2,40,000 = ₹4,80,000 ÷ 36 = ₹13,333.333… + 2 × ₹3,000 = ₹19,333.333…
+  //  → rounded ONCE at the end → ₹19,333.33
+  // ---------------------------------------------------------------- 
+  const twoUnits = await post("/api/estimate", {
+    users: 1000,
+    storageGb: 0,
+    dataTransferGb: 0,
+    hourlyTraffic: erg(500), // ceil(500 / 400) = 2 on-premise units
+  });
+  const prem2 = optionOf(twoUnits.json?.data, "onPremise");
+  check(
+    "2 on-premise units → ₹19,333.33 (round once, not per unit)",
+    near(prem2?.compute, 19333.33) && prem2?.total === 19333.33,
+    `compute=${prem2?.compute} total=${prem2?.total}`
+  );
+  check(
+    "1 on-premise unit still ₹9,666.67 (no regression)",
+    near(optionOf((await post("/api/estimate", { users: 10, storageGb: 0, dataTransferGb: 0, hourlyTraffic: erg(100) })).json?.data, "onPremise")?.compute, 9666.67)
+  );
+
+  // ----------------------------------------------------------------
+  //  BUG 2 — a zero-hour scale-up delay never grew the fleet, so the
+  //  simulation reported breaches that could not happen and savings that did
+  //  not match capacity. Curve rises by 10 req/s every hour (10 → 240).
+  //  required = ceil(rps / 70):  hours 0-6 → 1, 7-13 → 2, 14-20 → 3, 21-23 → 4
+  //  Delay 0 h → every hour runs on its own requirement:
+  //      Σ = 7×1 + 7×2 + 7×3 + 3×4 = 54 instance-hours × ₹4 = ₹216, 0 breaches
+  //  Fixed fleet = max required 4 × ₹4 × 24 h = ₹384
+  //  Delay 1 h → holds the previous hour's fleet:
+  //      hours 1-6 → 1, 7-13 → 1, 14-20 → 2, 21-23 → 3 … = 51 instance-hours
+  //      → ₹204 and 3 breach hours (the three steps up)
+  // ----------------------------------------------------------------
+  const ramp = Array.from({ length: 24 }, (_, h) => 10 + h * 10);
+  const delay0 = await post("/api/simulate", {
+    hourlyTraffic: ramp,
+    instanceType: "iaasSmall",
+    useCustomParams: true,
+    scaleUpDelayHours: 0,
+  });
+  check(
+    "Zero-hour delay → fleet matches each hour's requirement (no phantom breaches)",
+    delay0.json?.data?.sla?.breachCount === 0,
+    JSON.stringify(delay0.json?.data?.sla)
+  );
+  check(
+    "Zero-hour delay → elastic ₹216 vs fixed ₹384 (hand-computed)",
+    near(delay0.json?.data?.elastic?.total, 216) && near(delay0.json?.data?.fixed?.total, 384),
+    `elastic=${delay0.json?.data?.elastic?.total} fixed=${delay0.json?.data?.fixed?.total}`
+  );
+  check(
+    "Zero-hour delay → provisioned instances grow 1 → 4 during the ramp",
+    delay0.json?.data?.hours?.[0]?.active === 1 &&
+      delay0.json?.data?.hours?.[23]?.active === 4,
+    `first=${delay0.json?.data?.hours?.[0]?.active} last=${delay0.json?.data?.hours?.[23]?.active}`
+  );
+
+  const delay1 = await post("/api/simulate", {
+    hourlyTraffic: ramp,
+    instanceType: "iaasSmall",
+    useCustomParams: true,
+    scaleUpDelayHours: 1,
+  });
+  check(
+    "One-hour delay → 3 breach hours reported, not hidden",
+    delay1.json?.data?.sla?.breachCount === 3,
+    JSON.stringify(delay1.json?.data?.sla)
+  );
+  check(
+    "One-hour delay → elastic ₹204 (saving is computed from simulated capacity only)",
+    near(delay1.json?.data?.elastic?.total, 204) &&
+      near(delay1.json?.data?.comparison?.savingsAbsolute, 180),
+    `elastic=${delay1.json?.data?.elastic?.total} saved=${delay1.json?.data?.comparison?.savingsAbsolute}`
+  );
+
   // ---------- summary -----------------------------------------------------
   console.log(results.join("\n"));
   console.log(`\n─────────────────────────────────────────────`);

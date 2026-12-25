@@ -21,20 +21,24 @@ export default function HealthStatus() {
       .catch((err) => setError(err.message));
   }, []);
 
+  // NOTE: these wrappers are <div>, not <p>. A Bootstrap <Spinner> renders a
+  // block-level <div>, and a <div> inside a <p> is invalid HTML: the browser
+  // closes the paragraph early, so the hydrated DOM no longer matches the
+  // server HTML and React throws hydration error #418 on /dashboard.
   if (error) {
     return (
-      <p className="mb-0">
+      <div className="mb-0">
         <span className="cw-status-dot cw-status-bad" />
         Could not reach /api/health — {error}
-      </p>
+      </div>
     );
   }
 
   if (!health) {
     return (
-      <p className="mb-0 d-flex align-items-center gap-2">
+      <div className="mb-0 d-flex align-items-center gap-2">
         <Spinner animation="border" size="sm" /> Checking API…
-      </p>
+      </div>
     );
   }
 

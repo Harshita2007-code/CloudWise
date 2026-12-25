@@ -7,6 +7,8 @@
 // Status codes:
 //   200 — valid workload
 //   400 — invalid workload (field errors returned) or malformed JSON body
+//
+// Body: { ...workload fields... } OR { "workload": { ...fields... } } — both work.
 //   405 — any method other than POST
 //
 // The engine itself lives in src/services/recommendationService.js so the
@@ -18,6 +20,7 @@ import {
   validateWorkload,
   recommendWorkload,
 } from "@/services/recommendationService";
+import { unwrapWorkload } from "@/lib/payload";
 
 export async function POST(request) {
   // 1) Parse the JSON body. A broken body is a client error.
@@ -39,7 +42,9 @@ export async function POST(request) {
   }
 
   // 2) Validate. Invalid data is never processed.
-  const validation = validateWorkload(payload);
+  //    The workload may be nested ({"workload": {…}}) or flat — both are accepted.
+  const workload = unwrapWorkload(payload);
+  const validation = validateWorkload(workload);
   if (!validation.valid) {
     return NextResponse.json(
       {
@@ -54,7 +59,7 @@ export async function POST(request) {
   }
 
   // 3) Run the deterministic engine (same input always -> same output).
-  const data = recommendWorkload(payload);
+  const data = recommendWorkload(workload);
 
   // 4) Return the recommendation.
   return NextResponse.json({ success: true, data }, { status: 200 });

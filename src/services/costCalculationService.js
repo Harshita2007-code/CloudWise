@@ -213,21 +213,28 @@ function onPremise(curve) {
   const peak = peakOf(curve);
   const capacity = RATE_CARD.onPremise.capacityReqPerSec;
   const units = Math.max(1, Math.ceil(peak / capacity - 1e-9));
-  const amortizedPerUnit = money(RATE_CARD.onPremise.initialCost / RATE_CARD.onPremise.amortizationMonths);
-  const monthlyPerUnit = money(amortizedPerUnit + RATE_CARD.onPremise.monthlyUpkeep);
+
+  // Keep FULL precision until the very end: ₹2,40,000 ÷ 36 = ₹6,666.666…, so
+  // rounding the per-unit figure to paise first would drift by ₹0.01 for every
+  // extra unit (2 units → ₹19,333.34 instead of ₹19,333.33). Multiply first,
+  // round once.
+  const amortizedPerUnitExact =
+    RATE_CARD.onPremise.initialCost / RATE_CARD.onPremise.amortizationMonths;
+  const monthlyPerUnitExact = amortizedPerUnitExact + RATE_CARD.onPremise.monthlyUpkeep;
   const breachHours = curve.filter((rps) => rps > units * capacity).length;
 
   return {
-    compute: money(units * monthlyPerUnit),
+    compute: money(units * monthlyPerUnitExact),
     details: {
       units,
       capacityPerUnit: capacity,
       totalCapacity: units * capacity,
       initialCostPerUnit: RATE_CARD.onPremise.initialCost,
       amortizationMonths: RATE_CARD.onPremise.amortizationMonths,
-      amortizedPerUnitPerMonth: amortizedPerUnit,
+      // Display-only values (rounded once, never reused in arithmetic).
+      amortizedPerUnitPerMonth: money(amortizedPerUnitExact),
       monthlyUpkeepPerUnit: RATE_CARD.onPremise.monthlyUpkeep,
-      monthlyPerUnit,
+      monthlyPerUnit: money(monthlyPerUnitExact),
       peakTraffic: peak,
       capacityShortfallHours: breachHours,
     },

@@ -279,6 +279,78 @@ async function main() {
     (await get("/dashboard")).text.includes("CloudWise Reference Pricing Model")
   );
 
+  // ---------- 9. Mandatory endpoints ---------------------------------------
+  section("9. Mandatory endpoints (/health, /api/estimate) and API consistency");
+  const bareHealth = await get("/health");
+  check("GET /health → 200", bareHealth.status === 200, `status=${bareHealth.status}`);
+  check(
+    "GET /health returns the same payload as /api/health",
+    bareHealth.text === health.text,
+    `/health=${bareHealth.text} | /api/health=${health.text}`
+  );
+
+  const WORKLOAD = {
+    workloadName: "Endpoint probe",
+    applicationType: "College ERP / Student Portal",
+    appDelivery: "own",
+    users: 1000,
+    avgRps: 100,
+    peakRps: 100,
+    storageGb: 100,
+    dataTransferGb: 200,
+    osControl: "no",
+    campusRestriction: "no",
+    nonRestrictedOutside: "yes",
+    hourlyTraffic: Array(24).fill(100),
+  };
+
+  const estimateNested = await post("/api/estimate", { workload: WORKLOAD });
+  check("POST /api/estimate accepts a nested workload → 200", estimateNested.status === 200, `status=${estimateNested.status}`);
+  check(
+    "POST /api/estimate returns the complete cost breakdown (5 options + cheapest + savings + params)",
+    estimateNested.json?.data?.options?.length === 5 &&
+      typeof estimateNested.json?.data?.cheapest?.total === "number" &&
+      typeof estimateNested.json?.data?.savings?.absolute === "number" &&
+      estimateNested.json?.data?.systemParams?.targetUtilization === 0.7
+  );
+  check(
+    "Hand-checked: 100 rps / 1000 users / 100GB / 200GB → Reserved ₹4,656 cheapest",
+    estimateNested.json?.data?.cheapest?.id === "iaasReserved" &&
+      estimateNested.json?.data?.cheapest?.total === 4656,
+    JSON.stringify(estimateNested.json?.data?.cheapest)
+  );
+  const estimateFlat = await post("/api/estimate", WORKLOAD);
+  check(
+    "POST /api/estimate accepts a flat workload and agrees with the nested form",
+    estimateFlat.status === 200 &&
+      JSON.stringify(estimateFlat.json?.data?.options?.map((o) => [o.id, o.total])) ===
+        JSON.stringify(estimateNested.json?.data?.options?.map((o) => [o.id, o.total]))
+  );
+  check(
+    "/api/cost-estimate is an identical alias of /api/estimate",
+    (await post("/api/cost-estimate", WORKLOAD)).json?.data?.cheapest?.total ===
+      estimateNested.json?.data?.cheapest?.total
+  );
+  check("GET /api/estimate → 405", (await get("/api/estimate")).status === 405);
+  check(
+    "POST /api/estimate with an invalid workload → 400",
+    (await post("/api/estimate", { workload: { users: 0 } })).status === 400
+  );
+
+  const recNested = await post("/api/recommend", { workload: WORKLOAD });
+  const recFlat = await post("/api/recommend", WORKLOAD);
+  check(
+    "Recommendation API accepts nested and flat bodies and agrees",
+    recNested.status === 200 &&
+      recFlat.status === 200 &&
+      recNested.json?.data?.serviceModel?.name === recFlat.json?.data?.serviceModel?.name
+  );
+  const simNested = await post("/api/simulate", { workload: { hourlyTraffic: Array(24).fill(60) } });
+  check(
+    "Simulation API accepts a nested workload and returns 24 hours",
+    simNested.status === 200 && simNested.json?.data?.hours?.length === 24
+  );
+
   // ---------- summary -----------------------------------------------------
   console.log(results.join("\n"));
   console.log(`\n─────────────────────────────────────────────`);

@@ -138,14 +138,26 @@ export function simulateDay(payload) {
     const arrived = pending[hour] ?? 0;
     active += arrived;
 
+    // Step 1 + 2 — demand and the official instance formula.
+    const traffic = curve[hour];
+    const required = requiredInstances(traffic, spec.capacityReqPerSec, util, minInstances);
+
+    // Step 2b — a ZERO-hour delay means the extra machines are already running
+    // within this hour, so they must be counted BEFORE capacity, breach and cost
+    // are measured. (With a 1-hour delay they arrive on the next hour instead.)
+    // Without this branch a 0-hour delay would schedule arrivals on an hour that
+    // has already passed, so the fleet could never grow — producing phantom
+    // breaches and fake savings.
+    let immediateAdd = 0;
+    if (delay === 0 && required > active) {
+      immediateAdd = required - active;
+      active += immediateAdd;
+    }
+
     // The fleet that actually serves this hour. Scale-down (Step 7) is applied
     // AFTER the hour is recorded, so cost and capacity always describe the
     // machines that were really running.
     const activeDuringHour = active;
-
-    // Step 1 + 2 — demand and the official instance formula.
-    const traffic = curve[hour];
-    const required = requiredInstances(traffic, spec.capacityReqPerSec, util, minInstances);
 
     // Step 3 + 4 — what is running and what it can actually serve.
     const capacityAvailable = money(activeDuringHour * spec.capacityReqPerSec);
@@ -165,7 +177,11 @@ export function simulateDay(payload) {
     let scheduledArrivalHour = null;
     let scaledDownBy = 0;
 
-    if (required > activeDuringHour) {
+    if (immediateAdd > 0) {
+      // Already applied above — record it so the table still explains itself.
+      scheduledAdd = immediateAdd;
+      scheduledArrivalHour = hour;
+    } else if (required > activeDuringHour) {
       scheduledAdd = required - activeDuringHour;
       scheduledArrivalHour = hour + delay;
       if (scheduledArrivalHour < 24) {
@@ -193,6 +209,7 @@ export function simulateDay(payload) {
         scheduledArrivalHour !== null && scheduledArrivalHour < 24
           ? HOUR_LABELS[scheduledArrivalHour]
           : null,
+      scaledUpImmediately: immediateAdd > 0,
       scaledDownBy,
     });
   }

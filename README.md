@@ -254,7 +254,7 @@ A month is modelled as 30 identical days of the submitted curve (720 billing hou
 | Reserved IaaS | `peakInstances × rate × (1 − 0.40) × 720` (billed for all 720 h) |
 | PaaS | `Σ₂₄(CEILING(rps ÷ (150 × 0.70)) × ₹6) × 30` |
 | SaaS | `users × ₹150` (unlimited capacity) |
-| On-premise | `units × (2,40,000 ÷ 36 + 3,000)`, `units = CEILING(peak ÷ 400)` |
+| On-premise | `units × (2,40,000 ÷ 36 + 3,000)`, `units = CEILING(peak ÷ 400)` — multiplied exactly, then rounded **once** at the end (2 units = ₹19,333.33, not ₹19,333.34) |
 
 Storage `GB × ₹2` and transfer `GB × ₹5` use the same rates for every option. Machine-size
 rule: the smallest IaaS size whose single instance covers the peak at 70% (Small ≤ 70 req/s,
@@ -269,7 +269,10 @@ breach if demand > usable → cost = active × rate → schedule the shortfall f
 or scale down immediately (never below the minimum).
 
 Because scale-up is reactive, a fast spike produces a visible SLA breach: knowing you need a
-machine and having it running are two different things. Fixed provisioning is compared
+machine and having it running are two different things. A delay of `0` is honoured literally —
+the fleet grows in the same hour, so the simulator never reports a breach that the delay
+setting says cannot happen, and never claims savings that ignore the capacity it actually
+provisioned. Fixed provisioning is compared
 against elastic scaling with explicit definitions for waste and savings; if elastic costs
 more, the UI says so.
 
@@ -279,18 +282,49 @@ more, the UI says so.
 
 | Endpoint | Method | Purpose |
 | --- | --- | --- |
+| `/health` | GET | Liveness probe, identical payload to `/api/health` |
+| `/api/health` | GET | Health + real git commit (`success, service, status, problem, commit`) |
+| `/api/estimate` | POST | Workload → complete five-option cost breakdown (the required estimate endpoint) |
 | `/api/analyze` | POST | One workload → recommendation + cost + elasticity |
 | `/api/recommend` | POST | Recommendation only |
-| `/api/cost-estimate` | POST | Five-option monthly costs |
 | `/api/simulate` | POST | 24-hour elasticity simulation |
+| `/api/cost-estimate` | POST | **Alias** of `/api/estimate` (re-exports the same handlers — one implementation) |
 | `/api/scenarios` | GET / POST | List saved scenarios / save one |
-| `/api/scenarios/[id]` | GET / DELETE | Read or delete one scenario |
+| `/api/scenarios/[id]` | GET / PATCH / DELETE | Read, rename or delete one scenario |
+| `/api/scenarios/[id]/share` | GET | Share token for one scenario |
+| `/api/scenarios/s/[shareId]` | GET | Read a scenario through its share link |
 | `/api/scenarios/compare` | GET | `?ids=a,b` → snapshots for comparison |
-| `/api/health` | GET | Health + real git commit |
+
+### Request body shape
+
+Every POST route accepts the workload **either nested or flat**, and the two forms return
+byte-identical results:
+
+```jsonc
+{ "workload": { "users": 1000, ... }, "instanceType": "iaasSmall" }   // nested
+{ "users": 1000, ... }                                               // flat
+```
+
+`src/lib/payload.js` (`unwrapWorkload`) is the only place that reads the body shape, so no
+route can drift back to accepting just one of the two.
+
+All GET requests on POST-only routes answer **405** with an `Allow` header.
 
 Examples:
 
 ```bash
+# Health (both paths return the same payload)
+curl localhost:3000/health
+curl localhost:3000/api/health
+
+# Cost breakdown only — the required estimate endpoint
+curl -X POST localhost:3000/api/estimate \
+  -H 'Content-Type: application/json' \
+  -d '{"workload":{"users":1000,"avgRps":100,"peakRps":100,
+       "hourlyTraffic":[100,100,100,100,100,100,100,100,100,100,100,100,
+                        100,100,100,100,100,100,100,100,100,100,100,100],
+       "storageGb":100,"dataTransferGb":200}}'
+
 # Full analysis
 curl -X POST localhost:3000/api/analyze \
   -H 'Content-Type: application/json' \
@@ -345,9 +379,17 @@ npm run test:calc                 # hand-verified cost + elasticity maths
 npm run test:scenarios            # saved-scenario CRUD (needs DATABASE_URL + db:migrate)
 ```
 
-All suites call the real running API — no mocks. With no `DATABASE_URL`,
-`test:scenarios` verifies the honest `503` path and reports the CRUD tests as **skipped**
-rather than passing them silently.
+All suites call the real running API — no mocks. Current state: **64** checks in `npm test`,
+**70** in `npm run test:calc`, **56** in `npm run test:scenarios` (1 skipped when no database
+is configured). With no `DATABASE_URL`, `test:scenarios` verifies the honest `503` path and
+reports the CRUD tests as **skipped** rather than passing them silently.
+
+`npm test` additionally pins the mandatory endpoints: `GET /health` must equal
+`GET /api/health`, `POST /api/estimate` must accept nested **and** flat bodies, return all five
+options, agree with `/api/cost-estimate`, and answer `405`/`400` correctly.
+`npm run test:calc` §10 holds regression guards for the two formula bugs fixed during
+end-to-end verification: the on-premise per-unit rounding drift and the zero-hour scale-up
+delay that never grew the fleet.
 
 `test:scenarios` covers: create (including the generated share id), list, read by id, read by
 share token, update (name/description and workload → server-side re-analysis), delete, compare,
