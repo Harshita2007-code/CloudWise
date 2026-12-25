@@ -272,7 +272,10 @@ export async function getScenarioByShareId(shareId) {
 
 /** Validate and normalise the incoming name / description. */
 function readLabel(payload) {
-  const name = String(payload?.name ?? "").trim();
+  if (typeof payload?.name !== "string") {
+    throw new ScenarioError("A scenario name is required.", 400, { name: "Enter a scenario name." });
+  }
+  const name = payload.name.trim();
   if (name.length === 0) {
     throw new ScenarioError("A scenario name is required.", 400, { name: "Name cannot be empty." });
   }
@@ -366,6 +369,9 @@ export async function createScenario(payload) {
         snapshot.peakTraffic,
       ]
     );
+    if (!rows[0]) {
+      throw new ScenarioError("The database did not return the inserted scenario.", 500);
+    }
     return toScenario(rows[0]);
   } catch (error) {
     if (error instanceof ScenarioError) throw error;

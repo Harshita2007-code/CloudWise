@@ -211,6 +211,79 @@ async function main() {
   const negRes = await post("/api/analyze", { workload: { ...baseWorkload, hourlyTraffic: negative } });
   check("Negative hourly traffic → 400", negRes.status === 400);
 
+  const tooManyHours = await post("/api/analyze", {
+    workload: { ...baseWorkload, hourlyTraffic: [...COLLEGE_ERP, 1] },
+  });
+  check("25 hourly values → 400", tooManyHours.status === 400 && Boolean(tooManyHours.json?.errors?.hourlyTraffic));
+
+  const nonNumeric = [...COLLEGE_ERP];
+  nonNumeric[3] = "not-a-number";
+  const invalidNumber = await post("/api/analyze", {
+    workload: { ...baseWorkload, hourlyTraffic: nonNumeric },
+  });
+  check("Non-numeric hourly value → 400", invalidNumber.status === 400);
+
+  const steady12 = Array(24).fill(12);
+  const matchingTraffic = await post("/api/analyze", {
+    workload: { ...baseWorkload, avgRps: 12, peakRps: 12, hourlyTraffic: steady12 },
+  });
+  const matchingWarnings = matchingTraffic.json?.data?.recommendation?.warnings ?? [];
+  check(
+    "Matching declared average and peak produce no consistency warnings",
+    matchingTraffic.status === 200 && matchingWarnings.length === 0
+  );
+  check(
+    "Results distinguish declared values from curve-calculated average and peak",
+    matchingTraffic.json?.data?.cost?.workload?.declaredAverageTraffic === 12 &&
+      matchingTraffic.json?.data?.cost?.workload?.declaredPeakTraffic === 12 &&
+      matchingTraffic.json?.data?.cost?.workload?.calculatedAverageTraffic === 12 &&
+      matchingTraffic.json?.data?.cost?.workload?.calculatedPeakTraffic === 12 &&
+      matchingTraffic.json?.data?.elasticity?.summary?.averageTraffic === 12 &&
+      matchingTraffic.json?.data?.elasticity?.summary?.peakTraffic === 12
+  );
+
+  const roundingCurve = Array(24).fill(95);
+  roundingCurve[0] = 105;
+  const roundingTraffic = await post("/api/analyze", {
+    workload: {
+      ...baseWorkload,
+      avgRps: 95.4167,
+      peakRps: 105.005,
+      hourlyTraffic: roundingCurve,
+    },
+  });
+  check(
+    "Rounding differences within 0.01 req/s do not warn for average or peak",
+    roundingTraffic.status === 200 &&
+      roundingTraffic.json?.data?.recommendation?.warnings?.length === 0
+  );
+
+  const mismatchedAverage = await post("/api/analyze", {
+    workload: { ...baseWorkload, avgRps: 10, peakRps: 12, hourlyTraffic: steady12 },
+  });
+  check(
+    "Mismatched average warns with declared and calculated values without overwriting",
+    mismatchedAverage.status === 200 &&
+      mismatchedAverage.json?.data?.recommendation?.warnings?.some(
+        (warning) => warning.includes("declared average is 10.00 req/s") &&
+          warning.includes("curve averages 12.00 req/s")
+      ) &&
+      mismatchedAverage.json?.data?.inputs?.workload?.avgRps === 10
+  );
+
+  const mismatchedPeak = await post("/api/analyze", {
+    workload: { ...baseWorkload, avgRps: 12, peakRps: 15, hourlyTraffic: steady12 },
+  });
+  check(
+    "Mismatched peak warns with declared and calculated values without overwriting",
+    mismatchedPeak.status === 200 &&
+      mismatchedPeak.json?.data?.recommendation?.warnings?.some(
+      (warning) => warning.includes("declared peak is 15.00 req/s") &&
+        warning.includes("curve peaks at 12.00 req/s")
+      ) &&
+      mismatchedPeak.json?.data?.inputs?.workload?.peakRps === 15
+  );
+
   const badType = await post("/api/analyze", { workload: baseWorkload, instanceType: "superVm" });
   check("Unknown instanceType → 400", badType.status === 400 && Boolean(badType.json?.errors?.instanceType));
 

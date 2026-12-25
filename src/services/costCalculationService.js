@@ -156,7 +156,7 @@ function iaasReserved(curve, vm) {
   };
 }
 
-/** PaaS: same ceiling formula, ₹6/instance-hour, one instance at a time. */
+/** PaaS: same ceiling formula at 70% utilization, ₹6/instance-hour. */
 function paas(curve) {
   const util = SYSTEM_PARAMS.targetUtilization;
   const hourly = curve.map((rps, hour) => {
@@ -184,7 +184,9 @@ function paas(curve) {
       capacityReqPerSec: RATE_CARD.paas.capacityReqPerSec,
       peakInstances: Math.max(...hourly.map((h) => h.instances)),
       minInstances: Math.min(...hourly.map((h) => h.instances)),
-      scalingRule: "One instance added or removed at a time (PaaS rule).",
+      scalingRule: "One instance added or removed at a time (PaaS rule); sizing targets 70% utilization.",
+      targetUtilization: util,
+      usableCapacityReqPerSec: RATE_CARD.paas.capacityReqPerSec * util,
       instanceHoursPerMonth:
         sum(hourly.map((h) => h.instances)) * SYSTEM_PARAMS.billingMonthDays,
     },
@@ -290,10 +292,11 @@ export function validateCostInput(payload) {
 export function estimateCosts(payload) {
   const input = payload ?? {};
 
-  // Fall back to safe values so this function never throws inside an API route.
-  const curve = Array.isArray(input.hourlyTraffic)
-    ? input.hourlyTraffic.map((v) => nonNegative(v))
-    : Array(24).fill(0);
+  const curveCheck = validateTrafficCurve(input.hourlyTraffic);
+  if (!curveCheck.valid) {
+    throw new Error(curveCheck.error);
+  }
+  const curve = curveCheck.curve;
 
   const users = nonNegative(input.users);
   const storageGb = nonNegative(input.storageGb);
@@ -355,7 +358,7 @@ export function estimateCosts(payload) {
       "PaaS",
       paasResult.compute,
       [
-        `₹${RATE_CARD.paas.hourlyRate}/instance-hour, ${RATE_CARD.paas.capacityReqPerSec} req/s per instance.`,
+        `₹${RATE_CARD.paas.hourlyRate}/instance-hour, ${RATE_CARD.paas.capacityReqPerSec} req/s raw capacity per instance; sizing uses 70% target utilization (${money(RATE_CARD.paas.capacityReqPerSec * SYSTEM_PARAMS.targetUtilization)} usable req/s).`,
         `${paasResult.details.scalingRule} Instances range ${paasResult.details.minInstances}–${paasResult.details.peakInstances}.`,
         `Monthly instance-hours: ${paasResult.details.instanceHoursPerMonth}.`,
       ],
@@ -413,6 +416,16 @@ export function estimateCosts(payload) {
       peakTraffic: peak,
       averageTraffic:
         Math.round((curve.reduce((a, b) => a + b, 0) / (curve.length || 1)) * 100) / 100,
+      trafficSource: "Submitted 24-hour traffic curve",
+      calculatedPeakTraffic: peak,
+      calculatedAverageTraffic:
+        Math.round((curve.reduce((a, b) => a + b, 0) / curve.length) * 100) / 100,
+      declaredPeakTraffic: Number.isFinite(toFiniteNumber(input.peakRps))
+        ? toFiniteNumber(input.peakRps)
+        : null,
+      declaredAverageTraffic: Number.isFinite(toFiniteNumber(input.avgRps))
+        ? toFiniteNumber(input.avgRps)
+        : null,
       vmSelected: vm.label,
       vmReason: vm.reason,
     },

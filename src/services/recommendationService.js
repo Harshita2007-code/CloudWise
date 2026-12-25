@@ -34,6 +34,9 @@ export const DISCLAIMER =
  */
 export const BURST_RATIO_THRESHOLD = 2;
 
+/** Differences below this value are treated as normal traffic rounding. */
+export const TRAFFIC_CONSISTENCY_TOLERANCE = 0.01;
+
 // ---------------------------------------------------------------------------
 // Small helpers
 // ---------------------------------------------------------------------------
@@ -98,38 +101,53 @@ export function computeTrafficStats(hourlyTraffic) {
 }
 
 // ---------------------------------------------------------------------------
-// Peak-consistency check (used live by the form AND by full validation)
+// Traffic-curve consistency checks (used live by the form AND by validation)
 // ---------------------------------------------------------------------------
 
 /**
- * Compare the stated peak request rate against the hourly curve.
+ * Compare the declared average request rate with the submitted hourly curve.
+ * @returns {string|null} a human-readable warning, or null when consistent.
+ */
+export function checkAverageConsistency(avgRps, hourlyTraffic) {
+  const declaredAverage = toNum(avgRps);
+  if (!Number.isFinite(declaredAverage) || declaredAverage < 0) return null;
+
+  const values = Array.isArray(hourlyTraffic) ? hourlyTraffic.map(toNum) : [];
+  if (values.length !== 24 || values.some((value) => !Number.isFinite(value) || value < 0)) {
+    return null;
+  }
+
+  const curveAverage = values.reduce((total, value) => total + value, 0) / values.length;
+  if (Math.abs(curveAverage - declaredAverage) <= TRAFFIC_CONSISTENCY_TOLERANCE) return null;
+
+  return (
+    `Traffic inconsistency: declared average is ${declaredAverage.toFixed(2)} req/s, but ` +
+    `the submitted 24-hour curve averages ${curveAverage.toFixed(2)} req/s. ` +
+    "Please check both values; neither is changed automatically."
+  );
+}
+
+/**
+ * Compare the declared peak request rate with the maximum in the hourly curve.
  * @returns {string|null} a human-readable warning, or null when consistent.
  */
 export function checkPeakConsistency(peakRps, hourlyTraffic) {
-  const peak = toNum(peakRps);
-  if (!Number.isFinite(peak) || peak < 0) return null;
+  const declaredPeak = toNum(peakRps);
+  if (!Number.isFinite(declaredPeak) || declaredPeak < 0) return null;
 
-  const curveMax = Math.max(
-    0,
-    ...(Array.isArray(hourlyTraffic) ? hourlyTraffic : [])
-      .map(toNum)
-      .filter((n) => Number.isFinite(n))
+  const values = Array.isArray(hourlyTraffic) ? hourlyTraffic.map(toNum) : [];
+  if (values.length !== 24 || values.some((value) => !Number.isFinite(value) || value < 0)) {
+    return null;
+  }
+
+  const curvePeak = Math.max(...values);
+  if (Math.abs(curvePeak - declaredPeak) <= TRAFFIC_CONSISTENCY_TOLERANCE) return null;
+
+  return (
+    `Traffic inconsistency: declared peak is ${declaredPeak.toFixed(2)} req/s, but ` +
+    `the submitted 24-hour curve peaks at ${curvePeak.toFixed(2)} req/s. ` +
+    "Please check both values; neither is changed automatically."
   );
-
-  if (curveMax > peak) {
-    return (
-      `Traffic inconsistency: your hourly curve peaks at ${curveMax} req/s, ` +
-      `which is higher than the stated peak request rate of ${peak} req/s. ` +
-      `Please adjust one of them so the two values agree.`
-    );
-  }
-  if (peak > 0 && curveMax < peak * 0.5) {
-    return (
-      `Traffic inconsistency: your hourly curve peaks at only ${curveMax} req/s, ` +
-      `less than half the stated peak of ${peak} req/s. Please check both values.`
-    );
-  }
-  return null;
 }
 
 // ---------------------------------------------------------------------------
@@ -215,9 +233,13 @@ export function validateWorkload(input) {
     }
   }
 
-  // Peak consistency warning (non-blocking, but always surfaced).
-  const consistency = checkPeakConsistency(peakRaw, curve ?? []);
-  if (consistency) warnings.push(consistency);
+  // Consistency warnings are non-blocking and only compare complete, valid curves.
+  if (curve && curve.length === 24 && Object.keys(hourlyCells).length === 0) {
+    const averageConsistency = checkAverageConsistency(avgRaw, curve);
+    if (averageConsistency) warnings.push(averageConsistency);
+    const peakConsistency = checkPeakConsistency(peakRaw, curve);
+    if (peakConsistency) warnings.push(peakConsistency);
+  }
 
   // --- Section C ----------------------------------------------------------
   const storageRaw = str(v.storageGb);

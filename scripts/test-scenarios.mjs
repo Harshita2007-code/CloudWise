@@ -126,6 +126,15 @@ async function main() {
   const invalid = await api("/api/scenarios", { method: "POST", body: { name: "", workload } });
   check("Empty name → 400", invalid.status === 400 && Boolean(invalid.json?.error));
 
+  const invalidNameType = await api("/api/scenarios", {
+    method: "POST",
+    body: { name: 123, workload },
+  });
+  check(
+    "Non-string scenario name → 400 with a field error",
+    invalidNameType.status === 400 && Boolean(invalidNameType.json?.errors?.name)
+  );
+
   const invalidWorkload = await api("/api/scenarios", {
     method: "POST",
     body: { name: "Bad workload", workload: { ...workload, hourlyTraffic: [1, 2, 3] } },
@@ -136,6 +145,17 @@ async function main() {
   section("4. Read back the snapshot");
   const fetched = await api(`/api/scenarios/${id}`);
   check("GET /api/scenarios/[id] → 200", fetched.status === 200);
+  const listedAfterCreate = await api("/api/scenarios");
+  check(
+    "Newly inserted scenario appears in the refreshed scenarios list",
+    listedAfterCreate.json?.data?.scenarios?.some((scenario) => scenario.id === id)
+  );
+  const singularDetailPage = await fetch(`${BASE_URL}/scenario/${id}`, { redirect: "follow" });
+  check(
+    "Generated scenario ID opens the singular /scenario/[id] URL",
+    singularDetailPage.status === 200 &&
+      singularDetailPage.url.endsWith(`/scenario/${id}`)
+  );
   check(
     "Stored workload round-trips exactly",
     JSON.stringify(fetched.json?.data?.inputs?.workload?.hourlyTraffic) === JSON.stringify(COLLEGE_ERP)

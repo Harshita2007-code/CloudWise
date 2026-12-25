@@ -20,6 +20,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import Container from "react-bootstrap/Container";
 import Alert from "react-bootstrap/Alert";
 import Button from "react-bootstrap/Button";
@@ -61,6 +62,7 @@ const SECTION_LINKS = [
 ];
 
 export default function WorkspacePage() {
+  const router = useRouter();
   // ---- Workload state (single source of truth for all sections) ----------
   const [form, setForm] = useState(EMPTY_FORM);
   const [hours, setHours] = useState(emptyTrafficCurve());
@@ -88,9 +90,10 @@ export default function WorkspacePage() {
   const [saveName, setSaveName] = useState("");
   const [saveDescription, setSaveDescription] = useState("");
   const [saving, setSaving] = useState(false);
-  const [saveResult, setSaveResult] = useState(null); // { id, name } or null
   const [saveError, setSaveError] = useState(null);
+  const savingRef = useRef(false);
 
+  const saveFormRef = useRef(null);
   const resultsRef = useRef(null);
 
   // ---- Validation (shared with the API — same rules, same module) --------
@@ -145,7 +148,6 @@ export default function WorkspacePage() {
         resultsRef.current = json.data;
         setStatus("ready");
         setIsStale(false);
-        setSaveResult(null);
         setSaveError(null);
 
         // Keep the workload available to other pages (saved scenarios, reloads).
@@ -265,7 +267,6 @@ export default function WorkspacePage() {
     setStatus("idle");
     setError(null);
     setIsStale(false);
-    setSaveResult(null);
     setSaveError(null);
     setSaveOpen(false);
   };
@@ -322,47 +323,65 @@ export default function WorkspacePage() {
   };
 
   // ---- Save scenario -----------------------------------------------------
-  const openSavePanel = () => {
+  const openSaveForm = () => {
     setSaveName(form.workloadName ? `${form.workloadName} analysis` : "");
     setSaveDescription("");
     setSaveError(null);
     setSaveOpen(true);
+    requestAnimationFrame(() => {
+      saveFormRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
   };
 
   const handleSave = async () => {
+    if (savingRef.current) return;
+
+    const name = saveName.trim();
+    if (!name) {
+      setSaveError("Enter a name for this scenario.");
+      return;
+    }
+    if (!canSave || !results) {
+      setSaveError("Calculate a valid workload and refresh stale results before saving.");
+      return;
+    }
+
+    savingRef.current = true;
     setSaving(true);
     setSaveError(null);
     try {
+      const simulationParams = results.elasticity?.systemParams ?? {};
       const res = await fetch("/api/scenarios", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          name: saveName,
+          name,
           description: saveDescription,
-          workload: buildRequestPayload().workload,
-          instanceType,
-          useCustomParams: useCustom,
-          ...(useCustom
+          workload: results.inputs.workload,
+          instanceType: results.inputs.instanceType,
+          useCustomParams: results.inputs.useCustomParams,
+          ...(results.inputs.useCustomParams
             ? {
-                targetUtilization: Number(custom.targetUtilization),
-                minInstances: Number(custom.minInstances),
-                scaleUpDelayHours: Number(custom.scaleUpDelayHours),
+                targetUtilization: simulationParams.targetUtilization,
+                minInstances: simulationParams.minInstances,
+                scaleUpDelayHours: simulationParams.scaleUpDelayHours,
               }
             : {}),
         }),
       });
       const json = await res.json();
 
-      if (!res.ok || !json.success) {
-        setSaveError(json.error || "The scenario could not be saved.");
+      if (res.status !== 201 || !json.success || !json.data?.id) {
+        setSaveError(json.error || "The database did not confirm that the scenario was saved.");
         return;
       }
 
-      setSaveResult({ id: json.data.id, name: json.data.name });
       setSaveOpen(false);
+      router.push(`/scenarios?saved=${encodeURIComponent(json.data.id)}`);
     } catch {
-      setSaveError("Could not reach the scenario service. Please try again.");
+      setSaveError("Could not save the scenario because the scenario service could not be reached. Please try again.");
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   };
@@ -396,8 +415,8 @@ export default function WorkspacePage() {
               <Button
                 size="sm"
                 variant="success"
-                onClick={openSavePanel}
-                disabled={!canSave || saving}
+                onClick={openSaveForm}
+                disabled={saving}
               >
                 Save Scenario
               </Button>
@@ -419,21 +438,6 @@ export default function WorkspacePage() {
         </div>
 
         {/* Save feedback */}
-        {saveResult && (
-          <Alert variant="success" className="rounded-4" dismissible onClose={() => setSaveResult(null)}>
-            <strong>Scenario saved.</strong> “{saveResult.name}” is stored in your scenario
-            library.{" "}
-            <Link href={`/scenarios/${saveResult.id}`} className="alert-link">
-              Open the saved scenario
-            </Link>{" "}
-            or{" "}
-            <Link href="/scenarios" className="alert-link">
-              view all scenarios
-            </Link>
-            .
-          </Alert>
-        )}
-
         {saveError && (
           <Alert variant="danger" className="rounded-4" dismissible onClose={() => setSaveError(null)}>
             <strong>Could not save the scenario.</strong> {saveError}
@@ -441,7 +445,7 @@ export default function WorkspacePage() {
         )}
 
         {saveOpen && (
-          <div className="cw-form-section mb-4">
+          <div ref={saveFormRef} className="cw-form-section mb-4">
             <h5 className="cw-subheading">Save this analysis</h5>
             <Form
               onSubmit={(e) => {
@@ -457,8 +461,13 @@ export default function WorkspacePage() {
                       type="text"
                       placeholder="e.g. Student Portal — Q1 plan"
                       value={saveName}
+                      required
+                      maxLength={120}
                       onChange={(e) => setSaveName(e.target.value)}
                     />
+                    <Form.Control.Feedback type="invalid">
+                      Enter a scenario name of no more than 120 characters.
+                    </Form.Control.Feedback>
                   </Form.Group>
                 </div>
                 <div className="col-md-5">
@@ -473,10 +482,15 @@ export default function WorkspacePage() {
                   </Form.Group>
                 </div>
                 <div className="col-md-2 d-flex gap-2">
-                  <Button type="submit" variant="success" disabled={saving || !saveName.trim()}>
+                  <Button type="submit" variant="success" disabled={saving}>
                     {saving ? <Spinner animation="border" size="sm" /> : "Save"}
                   </Button>
-                  <Button variant="outline-secondary" onClick={() => setSaveOpen(false)}>
+                  <Button
+                    type="button"
+                    variant="outline-secondary"
+                    disabled={saving}
+                    onClick={() => setSaveOpen(false)}
+                  >
                     Cancel
                   </Button>
                 </div>
@@ -514,8 +528,7 @@ export default function WorkspacePage() {
           onResetCurve={handleResetCurve}
           onClear={handleClear}
           onCalculate={handleCalculate}
-          onSave={openSavePanel}
-          canSave={canSave}
+          onSave={openSaveForm}
           saving={saving}
         />
 
@@ -571,7 +584,7 @@ export default function WorkspacePage() {
               <Button variant="outline-secondary" onClick={handleClear}>
                 Start a new analysis
               </Button>
-              <Button variant="success" onClick={openSavePanel} disabled={!canSave || saving}>
+              <Button variant="success" onClick={openSaveForm} disabled={saving}>
                 Save Scenario
               </Button>
               <Link href="/scenarios" className="btn btn-outline-secondary">

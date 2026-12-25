@@ -30,6 +30,7 @@ const MAX_COMPARE = 4;
 export default function ScenariosPage() {
   const router = useRouter();
   const [state, setState] = useState({ status: "loading", scenarios: [], message: null, error: null });
+  const [savedScenario, setSavedScenario] = useState(null);
   const [selected, setSelected] = useState([]);
   const [deletingId, setDeletingId] = useState(null);
   const [confirmId, setConfirmId] = useState(null);
@@ -56,6 +57,8 @@ export default function ScenariosPage() {
         message: json.data.message ?? null,
         error: null,
       });
+      const savedId = new URLSearchParams(window.location.search).get("saved");
+      setSavedScenario((json.data.scenarios ?? []).find((scenario) => scenario.id === savedId) ?? null);
     } catch {
       setState({
         status: "error",
@@ -140,6 +143,16 @@ export default function ScenariosPage() {
         {state.error && (
           <Alert variant="danger" className="rounded-4" dismissible onClose={() => setState((p) => ({ ...p, error: null }))}>
             {state.error}
+          </Alert>
+        )}
+
+        {savedScenario && (
+          <Alert variant="success" className="rounded-4">
+            <strong>Scenario saved.</strong> “{savedScenario.name}” was inserted and loaded
+            from the scenario database.{" "}
+            <Link href={`/scenario/${savedScenario.id}`} className="alert-link">
+              Open the saved scenario
+            </Link>
           </Alert>
         )}
 

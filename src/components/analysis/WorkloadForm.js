@@ -57,7 +57,6 @@ export default function WorkloadForm({
   onClear,
   onCalculate,
   onSave,
-  canSave = false,
   saving = false,
 }) {
   const showError = (field) => (attempted || touched[field]) && errors[field];
@@ -449,7 +448,7 @@ export default function WorkloadForm({
             type="button"
             variant="success"
             className="ms-md-auto"
-            disabled={!canSave || saving}
+            disabled={saving}
             onClick={onSave}
           >
             {saving ? (

@@ -125,7 +125,10 @@ export function simulateDay(payload) {
     : SYSTEM_PARAMS.scaleUpDelayHours;
 
   const curveCheck = validateTrafficCurve(input.hourlyTraffic);
-  const curve = curveCheck.valid ? curveCheck.curve : Array(24).fill(0);
+  if (!curveCheck.valid) {
+    throw new Error(curveCheck.error);
+  }
+  const curve = curveCheck.curve;
 
   // pending[h] = instances that become available at the start of hour h.
   const pending = Array(24).fill(0);

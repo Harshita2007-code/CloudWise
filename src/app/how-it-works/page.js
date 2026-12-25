@@ -304,7 +304,7 @@ export default function HowWeDecidePage() {
             <tr>
               <td className="fw-semibold">{RATE_CARD.paas.name}</td>
               <td>₹{RATE_CARD.paas.hourlyRate}/hour per instance</td>
-              <td>{RATE_CARD.paas.capacityReqPerSec} req/s · scales one instance at a time</td>
+              <td>{RATE_CARD.paas.capacityReqPerSec} req/s raw · {Math.round(SYSTEM_PARAMS.targetUtilization * 100)}% target utilization ({Math.round(RATE_CARD.paas.capacityReqPerSec * SYSTEM_PARAMS.targetUtilization)} usable req/s) · scales one instance at a time</td>
             </tr>
             <tr>
               <td className="fw-semibold">{RATE_CARD.saas.name}</td>
@@ -348,6 +348,11 @@ export default function HowWeDecidePage() {
             <li>
               Instances are sized at {Math.round(SYSTEM_PARAMS.targetUtilization * 100)}%
               target utilization, with a minimum of {SYSTEM_PARAMS.minInstances} instance.
+            </li>
+            <li>
+              PaaS instance counts use the same target: {RATE_CARD.paas.capacityReqPerSec} req/s
+              raw capacity × {Math.round(SYSTEM_PARAMS.targetUtilization * 100)}% =
+              {" "}{Math.round(RATE_CARD.paas.capacityReqPerSec * SYSTEM_PARAMS.targetUtilization)} usable req/s per instance.
             </li>
             <li>
               New instances need {SYSTEM_PARAMS.scaleUpDelayHours} hour before they can

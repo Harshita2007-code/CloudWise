@@ -100,6 +100,11 @@ async function main() {
   check("On-demand IaaS compute = ₹5,760.00", near(aOn?.compute, 5760), `got ${aOn?.compute}`);
   check("Reserved IaaS compute = ₹3,456.00 (40% discount)", near(aRes?.compute, 3456), `got ${aRes?.compute}`);
   check("PaaS compute = ₹4,320.00", near(aPaas?.compute, 4320), `got ${aPaas?.compute}`);
+  check(
+    "PaaS uses 70% target utilization (105 usable req/s from 150 raw)",
+    aPaas?.details?.targetUtilization === 0.7 &&
+      aPaas?.details?.usableCapacityReqPerSec === 105
+  );
   check("SaaS compute = ₹1,50,000.00 (1000 × ₹150)", near(aSaas?.compute, 150000), `got ${aSaas?.compute}`);
   check("On-premise compute = ₹9,666.67 (amortized + upkeep)", near(aPrem?.compute, 9666.67), `got ${aPrem?.compute}`);
   check(
@@ -182,6 +187,16 @@ async function main() {
   // =========================================================================
   const badCurve = await post("/api/cost-estimate", { users: 10, storageGb: 1, dataTransferGb: 1, hourlyTraffic: [1, 2, 3] });
   check("Curve with 3 values → 400", badCurve.status === 400 && Boolean(badCurve.json?.errors?.hourlyTraffic));
+  const longCurve = await post("/api/cost-estimate", {
+    users: 10, storageGb: 1, dataTransferGb: 1, hourlyTraffic: Array(25).fill(1),
+  });
+  check("Curve with 25 values → 400", longCurve.status === 400 && Boolean(longCurve.json?.errors?.hourlyTraffic));
+  const negativeCurve = Array(24).fill(1);
+  negativeCurve[6] = -1;
+  const badNegativeCurve = await post("/api/cost-estimate", {
+    users: 10, storageGb: 1, dataTransferGb: 1, hourlyTraffic: negativeCurve,
+  });
+  check("Negative hourly traffic → 400", badNegativeCurve.status === 400 && Boolean(badNegativeCurve.json?.errors?.hourlyTraffic));
   const negStorage = await post("/api/cost-estimate", { users: 10, storageGb: -5, dataTransferGb: 1, hourlyTraffic: CONSTANT_60 });
   check("Negative storage → 400", negStorage.status === 400 && Boolean(negStorage.json?.errors?.storageGb));
   const badUsers = await post("/api/cost-estimate", { users: 0, storageGb: 1, dataTransferGb: 1, hourlyTraffic: CONSTANT_60 });

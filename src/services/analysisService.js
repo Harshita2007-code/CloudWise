@@ -95,6 +95,8 @@ export function runFullAnalysis(payload) {
     storageGb: normalizedWorkload.storageGb,
     dataTransferGb: normalizedWorkload.dataTransferGb,
     hourlyTraffic: normalizedWorkload.hourlyTraffic,
+    avgRps: normalizedWorkload.avgRps,
+    peakRps: normalizedWorkload.peakRps,
   });
 
   // 3) Elasticity — hour-by-hour simulation on the same curve

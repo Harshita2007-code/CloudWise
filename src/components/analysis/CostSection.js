@@ -80,6 +80,16 @@ export default function CostSection({ cost }) {
         or hidden fees. These are illustrative estimates, not provider quotations.
       </div>
 
+      <div className="cw-alt-box mb-4">
+        <strong>Traffic inputs:</strong>{" "}
+        Declared workload average {cost.workload?.declaredAverageTraffic ?? "not provided"} req/s
+        {" · "}declared peak {cost.workload?.declaredPeakTraffic ?? "not provided"} req/s.
+        {" "}Calculated from the submitted 24-hour curve: average{" "}
+        {cost.workload?.calculatedAverageTraffic ?? cost.workload?.averageTraffic} req/s and peak{" "}
+        {cost.workload?.calculatedPeakTraffic ?? cost.workload?.peakTraffic} req/s.
+        {" "}Both cost comparison and elasticity simulation use that submitted curve.
+      </div>
+
       {/* Summary */}
       <Row className="g-3 mb-4">
         <Col xs={12} md={6} xl={3}>
