@@ -39,7 +39,7 @@ async function main() {
   try {
     await prisma.$queryRaw`SELECT 1`;
     console.log("✅ Connected to Neon PostgreSQL successfully!");
-    console.log("   (No tables exist yet — that is expected in Phase 1.)");
+    console.log("   Run `npm run db:push` to create the Scenario table.");
   } catch (err) {
     console.log("❌ Connection FAILED. Real error from Prisma:");
     console.log(`   ${err.message}`);

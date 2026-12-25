@@ -1,7 +1,7 @@
 // ============================================================================
 // CloudWise — Formatting helpers
 // ============================================================================
-// Small, reusable helpers. Future phases (cost calculator, charts) will use
+// Small, reusable helpers. Calculations and charts use
 // these so numbers are always displayed consistently (Indian Rupee format).
 // ============================================================================
 

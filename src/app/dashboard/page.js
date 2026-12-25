@@ -1,15 +1,13 @@
 // ============================================================================
-// CloudWise — Dashboard page
-// ============================================================================
-// Phase 1 scope: show the REAL official parameters from cloudConfig.js
-// (system parameters + rate card) and the live /api/health status.
-// No fake statistics — analytics charts arrive in later phases.
+// CloudWise — Dashboard
+// ----------------------------------------------------------------------------
+// The product surface: three feature cards (workspace, saved scenarios, how it
+// works), the reference configuration, the pricing model and live API status.
 // ============================================================================
 
 import Container from "react-bootstrap/Container";
 import Row from "react-bootstrap/Row";
 import Col from "react-bootstrap/Col";
-import Alert from "react-bootstrap/Alert";
 import Table from "react-bootstrap/Table";
 import Link from "next/link";
 import HealthStatus from "@/components/HealthStatus";
@@ -19,6 +17,49 @@ import { formatINR, formatReqPerSec } from "@/utils/format";
 export const metadata = {
   title: "Dashboard — CloudWise",
 };
+
+const FEATURE_CARDS = [
+  {
+    href: "/workspace",
+    title: "Cloud Analysis Workspace",
+    text: "Configure your workload, get cloud recommendations, compare costs, and simulate elasticity in one place.",
+    cta: "Open workspace",
+    icon: (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M3 3v18h18" />
+        <path d="M7 15v3" />
+        <path d="M12 10v8" />
+        <path d="M17 6v12" />
+      </svg>
+    ),
+  },
+  {
+    href: "/scenarios",
+    title: "Saved Scenarios",
+    text: "Revisit, manage, share, and compare previously saved workload analyses.",
+    cta: "Open scenario library",
+    icon: (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z" />
+        <polyline points="17 21 17 13 7 13 7 21" />
+        <polyline points="7 3 7 8 15 8" />
+      </svg>
+    ),
+  },
+  {
+    href: "/how-it-works",
+    title: "How It Works",
+    text: "Understand cloud service models, deployment models, pricing assumptions, and recommendation rules.",
+    cta: "Read the documentation",
+    icon: (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 16v-4" />
+        <path d="M12 8h.01" />
+      </svg>
+    ),
+  },
+];
 
 export default function DashboardPage() {
   const params = [
@@ -81,52 +122,42 @@ export default function DashboardPage() {
   ];
 
   return (
-    <section className="cw-section">
+    <section className="cw-section pt-5">
       <Container>
         <h1 className="fw-bold mb-1" style={{ color: "var(--cw-navy)" }}>
           Dashboard
         </h1>
         <p className="text-muted mb-4">
-          Official ABES Cloud Hackathon 2026 — Problem 2 parameters, loaded
-          live from <code>src/config/cloudConfig.js</code>.
+          Your cloud workload analysis and cost optimization tools, plus the reference
+          configuration and pricing model every estimate is built on.
         </p>
 
-        <Alert variant="info" className="rounded-4">
-          <strong>Build status: Phase 3 complete.</strong> Workload analysis and
-          recommendations (Phase 2), monthly cost comparison and the 24-hour
-          elasticity simulator (Phase 3) are live. Everything on this page is
-          real configuration data, not sample statistics.
-        </Alert>
-
-        {/* Quick links to the working features */}
-        <Row className="g-3 mb-4">
-          {[
-            { href: "/workload", label: "Workload Analysis", desc: "Submit and validate a workload" },
-            { href: "/recommendations", label: "Recommendations", desc: "Service + deployment model" },
-            { href: "/cost-comparison", label: "Cost Comparison", desc: "Five options, one month" },
-            { href: "/elasticity", label: "Elasticity Simulator", desc: "24 hours of scaling" },
-            { href: "/how-we-decide", label: "How We Decide", desc: "Every rule documented" },
-          ].map((link) => (
-            <Col key={link.href} xs={12} sm={6} lg={4} xl>
-              <Link href={link.href} className="text-decoration-none">
-                <div className="cw-stat-card h-100">
-                  <div className="fw-bold" style={{ color: "var(--cw-navy)" }}>
-                    {link.label}
-                  </div>
-                  <div className="text-muted small">{link.desc}</div>
-                </div>
+        {/* Feature cards */}
+        <Row className="g-4 mb-4">
+          {FEATURE_CARDS.map((card) => (
+            <Col key={card.href} lg={4}>
+              <Link href={card.href} className="cw-dash-card h-100">
+                <div className="cw-icon-badge mb-3">{card.icon}</div>
+                <h5 className="fw-bold mb-2" style={{ color: "var(--cw-navy)" }}>
+                  {card.title}
+                </h5>
+                <p className="text-muted">{card.text}</p>
+                <span className="cw-dash-card-cta">{card.cta} →</span>
               </Link>
             </Col>
           ))}
         </Row>
 
-        <Row className="g-4 mt-1">
-          {/* System parameters */}
+        <Row className="g-4">
+          {/* Reference configuration */}
           <Col lg={7}>
-            <div className="cw-widget p-4">
-              <h5 className="fw-bold mb-3" style={{ color: "var(--cw-navy)" }}>
-                System Parameters
+            <div className="cw-widget p-4 h-100">
+              <h5 className="fw-bold mb-1" style={{ color: "var(--cw-navy)" }}>
+                Reference configuration
               </h5>
+              <p className="text-muted small mb-3">
+                The sizing and billing parameters used by every calculation.
+              </p>
               <Row className="g-3">
                 {params.map((p) => (
                   <Col key={p.label} xs={6} md={4}>
@@ -138,24 +169,30 @@ export default function DashboardPage() {
             </div>
           </Col>
 
-          {/* Live API health */}
+          {/* API status */}
           <Col lg={5}>
-            <div className="cw-widget p-4">
-              <h5 className="fw-bold mb-3" style={{ color: "var(--cw-navy)" }}>
-                API Health
+            <div className="cw-widget p-4 h-100">
+              <h5 className="fw-bold mb-1" style={{ color: "var(--cw-navy)" }}>
+                Service status
               </h5>
+              <p className="text-muted small mb-3">Live check of the CloudWise API.</p>
               <HealthStatus />
             </div>
           </Col>
         </Row>
 
-        {/* Official rate card */}
+        {/* Pricing model */}
         <Row className="g-4 mt-1">
           <Col>
             <div className="cw-widget p-4">
-              <h5 className="fw-bold mb-3" style={{ color: "var(--cw-navy)" }}>
-                Official Rate Card
+              <h5 className="fw-bold mb-1" style={{ color: "var(--cw-navy)" }}>
+                CloudWise Reference Pricing Model
               </h5>
+              <p className="text-muted small mb-3">
+                Illustrative rates used to compare deployment options on equal terms. These
+                are estimates for comparison, not live market prices, provider quotations or
+                actual charges.
+              </p>
               <Table responsive hover className="cw-table mb-0 align-middle">
                 <thead>
                   <tr>

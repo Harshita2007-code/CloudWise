@@ -1,5 +1,5 @@
 // ============================================================================
-// CloudWise — Workload validation + Recommendation engine (Phase 2)
+// CloudWise — Workload validation + Recommendation engine
 // ----------------------------------------------------------------------------
 // ⭐ This file is the SINGLE SOURCE OF TRUTH for recommendation logic. ⭐
 //
@@ -8,10 +8,10 @@
 //   (POST /api/recommend).
 // • ALL rules are DETERMINISTIC: the same input always produces the same
 //   output. Nothing is random and nothing is faked.
-// • IMPORTANT HONESTY NOTE: the hackathon PDF does not prescribe an exact
-//   algorithm for recommendations. These are application-level decision rules
-//   written by the CloudWise team and documented transparently on the
-//   /how-we-decide page. They are NOT official ABES-mandated formulas.
+// • HONESTY NOTE: CloudWise is not tied to any provider's proprietary sizing
+//   algorithm. These are application-level decision rules, documented
+//   transparently on the /how-it-works page. They are advisory guidance, not
+//   quotations from a cloud provider.
 // ============================================================================
 
 import { HOUR_LABELS, TRAFFIC_TEMPLATES } from "@/config/trafficTemplates";
@@ -23,11 +23,11 @@ export const RULES_VERSION = "2.0";
 /** Honest disclaimer attached to every recommendation payload. */
 export const DISCLAIMER =
   "These recommendations come from transparent, application-level decision " +
-  "rules documented on the How We Decide page. They are not official " +
-  "ABES-mandated formulas.";
+  "rules documented on the How It Works page. They are advisory guidance, " +
+  "not quotations from a cloud provider.";
 
 /**
- * APPLICATION-LEVEL RULE CONSTANT (not an ABES parameter).
+ * APPLICATION-LEVEL RULE CONSTANT (not a pricing input).
  * When campus-restricted traffic is more than 2× burstier than its average,
  * we treat the workload as bursty and favour Hybrid Cloud (public cloud
  * absorbs the peaks while restricted data stays on campus).

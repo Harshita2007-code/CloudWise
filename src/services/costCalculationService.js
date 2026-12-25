@@ -1,5 +1,5 @@
 // ============================================================================
-// CloudWise — Monthly cost comparison engine (Phase 3)
+// CloudWise — Monthly cost comparison engine
 // ----------------------------------------------------------------------------
 // Compares five deployment options for ONE workload, every rupee taken from
 // the official rate card in src/config/cloudConfig.js:

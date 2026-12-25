@@ -1,5 +1,5 @@
 // ============================================================================
-// CloudWise — Cost helpers (Phase 3)
+// CloudWise — Cost helpers
 // ----------------------------------------------------------------------------
 // Small, pure money/number helpers shared by the cost calculator and every
 // chart. Rule of thumb used across the project:

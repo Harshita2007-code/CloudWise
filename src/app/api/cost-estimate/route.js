@@ -1,9 +1,9 @@
 // ============================================================================
-// CloudWise — POST /api/cost-estimate  (Phase 3)
+// CloudWise — POST /api/cost-estimate
 // ----------------------------------------------------------------------------
 // Body:
 //   {
-//     "workloadName": "ABES Student Portal",
+//     "workloadName": "Student Portal",
 //     "users": 5000,
 //     "storageGb": 250,
 //     "dataTransferGb": 400,

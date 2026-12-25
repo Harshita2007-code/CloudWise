@@ -1,5 +1,5 @@
 // ============================================================================
-// CloudWise — Generic Chart.js wrapper (Phase 3)
+// CloudWise — Generic Chart.js wrapper
 // ----------------------------------------------------------------------------
 // One component, three shapes, so the cost dashboard and the elasticity
 // simulator share exactly one chart implementation:

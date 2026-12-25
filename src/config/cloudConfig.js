@@ -1,8 +1,7 @@
 // ============================================================================
 // CloudWise — Central Cloud Configuration  ⭐ SINGLE SOURCE OF TRUTH ⭐
 // ============================================================================
-// This file holds EVERY official parameter from the ABES Cloud Hackathon
-// 2026 — Problem 2 statement.
+// This file holds EVERY official parameter from the CloudWise Reference Pricing Model.
 //
 // ⚠️  RULE: Never hard-code these numbers anywhere else in the project.
 //     Always import them from here:

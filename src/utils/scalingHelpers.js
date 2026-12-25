@@ -1,11 +1,11 @@
 // ============================================================================
-// CloudWise — Scaling helpers (Phase 3)
+// CloudWise — Scaling helpers
 // ----------------------------------------------------------------------------
 // The ONE place where the "how many instances do I need?" formula lives.
 // Both the cost calculator and the elasticity simulator import from here, so
 // the two features can never disagree with each other.
 //
-// Official formula (from the hackathon problem statement):
+// Official formula (from the CloudWise reference pricing model):
 //     required instances = CEILING( requests per second / (capacity × 0.70) )
 //     ...but never fewer than the minimum (1)
 //

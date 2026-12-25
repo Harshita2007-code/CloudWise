@@ -1,5 +1,5 @@
 // ============================================================================
-// CloudWise — /how-we-decide  (Phase 2, mandatory documentation page)
+// CloudWise — /how-it-works
 // ----------------------------------------------------------------------------
 // Explains, in plain language:
 //   • every service model (IaaS / PaaS / SaaS)
@@ -9,7 +9,7 @@
 //   • a visual decision-flow diagram
 //
 // ⚠️ HONESTY: these are CloudWise's application-level rules. They are NOT
-// official ABES-mandated formulas. The definitions are imported from the same
+// official provider quotations. The definitions are imported from the same
 // knowledge base the engine uses, so the page can never drift from the code.
 // ============================================================================
 
@@ -27,7 +27,7 @@ import {
 import { SYSTEM_PARAMS, RATE_CARD } from "@/config/cloudConfig";
 
 export const metadata = {
-  title: "How We Decide — CloudWise",
+  title: "How It Works — CloudWise",
   description:
     "The transparent, documented rules CloudWise uses to recommend a cloud service model and deployment model.",
 };
@@ -165,13 +165,12 @@ export default function HowWeDecidePage() {
   return (
     <section className="cw-section pt-5">
       <Container>
-        <span className="cw-badge-phase">Phase 2 · Transparency</span>
         <h1 className="fw-bold mt-2 mb-2" style={{ color: "var(--cw-navy)" }}>
-          How We Decide
+          How It Works
         </h1>
         <p className="text-muted" style={{ maxWidth: "70ch" }}>
-          Every recommendation CloudWise produces comes from the rules on this
-          page. Nothing is random, nothing is hidden, and the same answers always
+          Every recommendation CloudWise produces comes from the rules on this page,
+          and every price comes from one published pricing model. Nothing is random, nothing is hidden, and the same answers always
           produce the same result. Rules version{" "}
           <strong>{RULES_VERSION}</strong>.
         </p>
@@ -261,6 +260,103 @@ export default function HowWeDecidePage() {
           />
         ))}
 
+        {/* ------------------------ Pricing model ------------------------- */}
+        <h3 className="fw-bold mb-3 mt-5" id="pricing" style={{ color: "var(--cw-navy)" }}>
+          Pricing model and assumptions
+        </h3>
+        <p className="text-muted" style={{ maxWidth: "75ch" }}>
+          Every cost in CloudWise is calculated from one published model — the{" "}
+          <strong>CloudWise Reference Pricing Model</strong>. The numbers are illustrative
+          and used to compare options on equal terms. They are not live market prices, not
+          quotations from any provider, and CloudWise is not affiliated with any cloud
+          vendor.
+        </p>
+
+        <Table responsive bordered hover className="cw-table align-middle">
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th>Rate used in every calculation</th>
+              <th>Capacity</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td className="fw-semibold">{RATE_CARD.iaasSmall.name}</td>
+              <td>₹{RATE_CARD.iaasSmall.hourlyRate}/hour</td>
+              <td>{RATE_CARD.iaasSmall.capacityReqPerSec} req/s · 2 vCPU · 4 GB</td>
+            </tr>
+            <tr>
+              <td className="fw-semibold">{RATE_CARD.iaasMedium.name}</td>
+              <td>₹{RATE_CARD.iaasMedium.hourlyRate}/hour</td>
+              <td>{RATE_CARD.iaasMedium.capacityReqPerSec} req/s · 4 vCPU · 8 GB</td>
+            </tr>
+            <tr>
+              <td className="fw-semibold">{RATE_CARD.iaasLarge.name}</td>
+              <td>₹{RATE_CARD.iaasLarge.hourlyRate}/hour</td>
+              <td>{RATE_CARD.iaasLarge.capacityReqPerSec} req/s · 8 vCPU · 16 GB</td>
+            </tr>
+            <tr>
+              <td className="fw-semibold">Reserved IaaS</td>
+              <td>{RATE_CARD.reservedIaas.discountPercent}% discount, billed for all {RATE_CARD.reservedIaas.billingHours} hours</td>
+              <td>Same capacity as on-demand</td>
+            </tr>
+            <tr>
+              <td className="fw-semibold">{RATE_CARD.paas.name}</td>
+              <td>₹{RATE_CARD.paas.hourlyRate}/hour per instance</td>
+              <td>{RATE_CARD.paas.capacityReqPerSec} req/s · scales one instance at a time</td>
+            </tr>
+            <tr>
+              <td className="fw-semibold">{RATE_CARD.saas.name}</td>
+              <td>₹{RATE_CARD.saas.monthlyRatePerUser}/user/month</td>
+              <td>Unlimited capacity</td>
+            </tr>
+            <tr>
+              <td className="fw-semibold">On-premise</td>
+              <td>
+                ₹{RATE_CARD.onPremise.initialCost.toLocaleString("en-IN")} over{" "}
+                {RATE_CARD.onPremise.amortizationMonths} months + ₹
+                {RATE_CARD.onPremise.monthlyUpkeep.toLocaleString("en-IN")}/month upkeep
+              </td>
+              <td>{RATE_CARD.onPremise.capacityReqPerSec} req/s per unit</td>
+            </tr>
+            <tr>
+              <td className="fw-semibold">{RATE_CARD.storage.name}</td>
+              <td>₹{RATE_CARD.storage.ratePerGbMonth}/GB per month</td>
+              <td>—</td>
+            </tr>
+            <tr>
+              <td className="fw-semibold">Data transfer</td>
+              <td>₹{RATE_CARD.dataTransfer.ratePerGb}/GB transferred</td>
+              <td>—</td>
+            </tr>
+          </tbody>
+        </Table>
+
+        <div className="cw-alt-box mt-3">
+          <h6 className="fw-bold mb-2">Assumptions applied to every estimate</h6>
+          <ul className="mb-0 small">
+            <li>
+              One billing month is {SYSTEM_PARAMS.billingMonthDays} days ={" "}
+              {SYSTEM_PARAMS.billingHours} hours.
+            </li>
+            <li>
+              Monthly costs repeat your 24-hour traffic curve across{" "}
+              {SYSTEM_PARAMS.billingMonthDays} identical days. The 24-hour figures from the
+              simulator are exact; monthly figures are an explicit extrapolation.
+            </li>
+            <li>
+              Instances are sized at {Math.round(SYSTEM_PARAMS.targetUtilization * 100)}%
+              target utilization, with a minimum of {SYSTEM_PARAMS.minInstances} instance.
+            </li>
+            <li>
+              New instances need {SYSTEM_PARAMS.scaleUpDelayHours} hour before they can
+              serve traffic; scale-down is immediate.
+            </li>
+            <li>Storage and data transfer use the same published rates for every option.</li>
+          </ul>
+        </div>
+
         {/* -------------------------- Decision tables -------------------- */}
         <h3 className="fw-bold mb-3 mt-5" style={{ color: "var(--cw-navy)" }}>
           Decision table — service model
@@ -318,20 +414,20 @@ export default function HowWeDecidePage() {
           <ul className="mb-0 small">
             <li>
               Target utilization: {Math.round(SYSTEM_PARAMS.targetUtilization * 100)}%
-              (official ABES parameter)
+              (reference configuration)
             </li>
             <li>
-              Minimum instances: {SYSTEM_PARAMS.minInstances} (official ABES
-              parameter)
+              Minimum instances: {SYSTEM_PARAMS.minInstances} (reference
+              configuration)
             </li>
             <li>
               Burst threshold for rule D4: {BURST_RATIO_THRESHOLD}× peak-to-average
-              (application-level constant defined in{" "}
-              <code>recommendationService.js</code>, not an ABES parameter)
+              (an application-level constant in{" "}
+              <code>recommendationService.js</code>, not a pricing input)
             </li>
             <li>
               On-premise capacity used in D4:{" "}
-              {RATE_CARD.onPremise.capacityReqPerSec} req/s (official rate card)
+              {RATE_CARD.onPremise.capacityReqPerSec} req/s (reference pricing model)
             </li>
           </ul>
         </div>

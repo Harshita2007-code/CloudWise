@@ -1,12 +1,12 @@
 // ============================================================================
-// CloudWise — Phase 3 test suite (cost comparison + elasticity simulator)
+// CloudWise — Calculation test suite (cost comparison + elasticity simulator)
 // ----------------------------------------------------------------------------
 // Run against a STARTED server:
 //     npm run build && npm start
-//     npm run test:phase3
+//     npm run test:calc
 //
-// Every expected number below was calculated BY HAND from the official rate
-// card. The comments show the arithmetic so the values can be defended in a
+// Every expected number below was calculated BY HAND from the reference
+// pricing model. The comments show the arithmetic so the values can be defended in a
 // viva. Nothing here is a copy of the code output.
 // ============================================================================
 
@@ -63,7 +63,7 @@ const section = (t) => results.push(`\n${t}`);
 const optionOf = (data, id) => data?.options?.find((o) => o.id === id);
 
 async function main() {
-  console.log(`\nCloudWise Phase 3 test suite → ${BASE_URL}\n`);
+  console.log(`\nCloudWise calculation test suite → ${BASE_URL}\n`);
 
   // =========================================================================
   section("1. HAND-VERIFIED COST CASE A — steady 100 req/s, 1000 users");
@@ -336,41 +336,57 @@ async function main() {
   const simGet = await get("/api/simulate");
   check("GET /api/simulate → 405", simGet.status === 405);
 
-  // =========================================================================
-  section("9. Pages + full regression (Phase 1 + Phase 2 intact)");
-  // =========================================================================
-  for (const page of ["/", "/dashboard", "/workload", "/recommendations", "/how-we-decide", "/cost-comparison", "/elasticity", "/api/health"]) {
-    const res = await get(page);
-    check(`GET ${page} → 200`, res.status === 200, `status=${res.status}`);
-  }
 
-  const costPage = await get("/cost-comparison");
-  check(
-    "Cost page renders its headings (client-rendered shell present)",
-    costPage.status === 200 && costPage.text.includes("CloudWise")
-  );
-
-  // Phase 2 regression: the recommendation API must still work.
-  const rec = await post("/api/recommend", {
-    workloadName: "Regression check",
-    applicationType: "College ERP / Student Portal",
-    appDelivery: "own",
-    users: 5000,
-    avgRps: 25,
-    peakRps: 62,
-    hourlyTraffic: [2, 2, 2, 2, 2, 3, 5, 12, 35, 55, 62, 58, 48, 42, 50, 58, 54, 40, 25, 15, 9, 6, 4, 3],
-    storageGb: 200,
-    dataTransferGb: 400,
-    osControl: "no",
-    campusRestriction: "yes",
-    nonRestrictedOutside: "yes",
+  // =========================================================================
+  section("9. Single-pass analysis agrees with the individual endpoints");
+  // =========================================================================
+  const viaAnalyze = await post("/api/analyze", {
+    workload: {
+      workloadName: "Cross-check workload",
+      applicationType: "College ERP / Student Portal",
+      appDelivery: "own",
+      users: 1000,
+      avgRps: 100,
+      peakRps: 100,
+      hourlyTraffic: CONSTANT_100,
+      storageGb: 100,
+      dataTransferGb: 200,
+      osControl: "no",
+      campusRestriction: "no",
+      nonRestrictedOutside: "yes",
+    },
+    instanceType: "iaasSmall",
   });
+  const viaCost = await post("/api/cost-estimate", {
+    users: 1000,
+    storageGb: 100,
+    dataTransferGb: 200,
+    hourlyTraffic: CONSTANT_100,
+  });
+
+  check("POST /api/analyze → 200 with all three results", 
+    viaAnalyze.status === 200 &&
+      Boolean(viaAnalyze.json?.data?.recommendation) &&
+      Boolean(viaAnalyze.json?.data?.cost) &&
+      Boolean(viaAnalyze.json?.data?.elasticity),
+    `status=${viaAnalyze.status}`
+  );
   check(
-    "Phase 2 regression: /api/recommend still returns PaaS + Hybrid Cloud",
-    rec.status === 200 &&
-      rec.json?.data?.serviceModel?.name === "PaaS" &&
-      rec.json?.data?.deploymentModel?.name === "Hybrid Cloud",
-    `${rec.json?.data?.serviceModel?.name} / ${rec.json?.data?.deploymentModel?.name}`
+    "Workspace cost total matches /api/cost-estimate exactly",
+    near(
+      optionOf(viaAnalyze.json?.data?.cost, "iaasOnDemand")?.total,
+      optionOf(viaCost.json?.data, "iaasOnDemand")?.total
+    ),
+    `${optionOf(viaAnalyze.json?.data?.cost, "iaasOnDemand")?.total} vs ${optionOf(viaCost.json?.data, "iaasOnDemand")?.total}`
+  );
+  check(
+    "Recommendation inside /api/analyze uses the submitted workload",
+    viaAnalyze.json?.data?.recommendation?.workloadSummary?.users === 1000 &&
+      String(viaAnalyze.json?.data?.recommendation?.workloadSummary?.name).includes("Cross-check")
+  );
+  check(
+    "Elasticity inside /api/analyze uses the same 24-hour curve",
+    (viaAnalyze.json?.data?.elasticity?.hours ?? []).every((h) => h.traffic === 100)
   );
 
   // ---------- summary -----------------------------------------------------

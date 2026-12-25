@@ -1,8 +1,9 @@
 // ============================================================================
-// CloudWise — sessionStorage bridge between phases
+// CloudWise — sessionStorage bridge between pages
 // ----------------------------------------------------------------------------
-// Phase 2 rule: a workload lives ONLY in the browser tab (sessionStorage).
-// Nothing is written to the database yet — persistence arrives in Phase 4.
+// A workload lives in the browser tab (sessionStorage) so refreshing or moving
+// between pages keeps it. Permanent records are opt-in: pressing "Save Scenario"
+// in the workspace stores the analysis in the database (see /scenarios).
 //
 // Keys:
 //   cloudwise.workload            — the submitted workload payload
@@ -38,7 +39,7 @@ export function loadWorkload() {
   }
 }
 
-/** Store the recommendation result (optional, used by later phases). */
+/** Store the recommendation result for the current tab (optional). */
 export function saveRecommendation(result) {
   if (typeof window === "undefined") return false;
   try {

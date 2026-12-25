@@ -1,8 +1,8 @@
 // ============================================================================
-// CloudWise — Traffic templates (Phase 2)
+// CloudWise — Traffic templates
 // ----------------------------------------------------------------------------
 // EDITABLE SAMPLE TEMPLATES — illustrative 24-hour traffic patterns that help
-// users get started quickly. They are NOT official ABES data and NOT measured
+// users get started quickly. They are NOT measured
 // production numbers. Users can (and should) edit every value.
 //
 // Every value is "requests per second" (req/s) for one hour of the day.
@@ -26,7 +26,7 @@ export const TRAFFIC_TEMPLATES = {
     id: "college-erp",
     name: "College ERP Template",
     note:
-      "Sample pattern for a college ERP: quiet nights, a morning peak around 09:00–11:00, a lunch dip and a second afternoon peak. Editable sample — not official data.",
+      "Sample pattern for a college ERP: quiet nights, a morning peak around 09:00–11:00, a lunch dip and a second afternoon peak. Editable sample — not measured production data.",
     values: [
       2, 2, 2, 2, 2, 3, // 00:00 – 05:00 night
       5, 12, 35, 55, 62, 58, // 06:00 – 11:00 morning rush
@@ -38,7 +38,7 @@ export const TRAFFIC_TEMPLATES = {
     id: "food-delivery",
     name: "Food Delivery Template",
     note:
-      "Sample pattern for a food-delivery app: two meal peaks (lunch ~12:00–13:00 and dinner ~18:00–20:00) with a quiet early morning. Editable sample — not official data.",
+      "Sample pattern for a food-delivery app: two meal peaks (lunch ~12:00–13:00 and dinner ~18:00–20:00) with a quiet early morning. Editable sample — not measured production data.",
     values: [
       1, 1, 1, 1, 1, 2, // 00:00 – 05:00 night
       4, 8, 14, 18, 24, 38, // 06:00 – 11:00 morning

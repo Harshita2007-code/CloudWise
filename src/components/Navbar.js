@@ -11,18 +11,18 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const LINKS = [
-  { href: "/", label: "Home" },
   { href: "/dashboard", label: "Dashboard" },
-  { href: "/workload", label: "Workload" },
-  { href: "/recommendations", label: "Recommendations" },
-  { href: "/cost-comparison", label: "Cost" },
-  { href: "/elasticity", label: "Elasticity" },
-  { href: "/how-we-decide", label: "How We Decide" },
-  { href: "/api/health", label: "API Health" },
+  { href: "/workspace", label: "Cloud Analysis" },
+  { href: "/scenarios", label: "Saved Scenarios" },
+  { href: "/how-it-works", label: "How It Works" },
+  { href: "/about", label: "About" },
 ];
 
 export default function AppNavbar() {
   const pathname = usePathname();
+
+  /** Highlight the item that owns the current route (and its children). */
+  const isActive = (href) => pathname === href || pathname.startsWith(`${href}/`);
 
   return (
     <Navbar expand="lg" className="cw-navbar" variant="dark" sticky="top">
@@ -30,7 +30,6 @@ export default function AppNavbar() {
         <Navbar.Brand as={Link} href="/">
           ☁️ CloudWise
         </Navbar.Brand>
-        <span className="cw-phase-badge ms-2">Phase 3</span>
 
         <Navbar.Toggle aria-controls="cw-navbar-nav" />
         <Navbar.Collapse id="cw-navbar-nav">
@@ -40,7 +39,7 @@ export default function AppNavbar() {
                 key={link.href}
                 as={Link}
                 href={link.href}
-                active={pathname === link.href}
+                active={isActive(link.href)}
               >
                 {link.label}
               </Nav.Link>

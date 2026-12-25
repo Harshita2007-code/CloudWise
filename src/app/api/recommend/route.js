@@ -1,5 +1,5 @@
 // ============================================================================
-// CloudWise — POST /api/recommend  (Phase 2)
+// CloudWise — POST /api/recommend
 // ----------------------------------------------------------------------------
 // Validates a workload payload, runs the deterministic recommendation engine
 // and returns the full recommendation result.

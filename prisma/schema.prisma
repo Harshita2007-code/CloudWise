@@ -1,13 +1,16 @@
 // ============================================================================
 // CloudWise — Prisma schema
-// ============================================================================
-// Prisma is our ORM (Object-Relational Mapper) for talking to the database.
+// ----------------------------------------------------------------------------
+// Prisma is the ORM between CloudWise and the database.
 // Docs: https://www.prisma.io/docs/concepts/components/prisma-schema
 //
-// Database: Neon PostgreSQL (free tier) — https://neon.tech
-// The connection string comes from the DATABASE_URL environment variable
-// (see .env.example). Real credentials live in .env.local and are NEVER
-// committed to Git.
+// Database: PostgreSQL (Neon free tier recommended) — https://neon.tech
+// The connection string comes from DATABASE_URL (see .env.example).
+// Real credentials live in .env.local and are NEVER committed to Git.
+//
+// If DATABASE_URL is missing the app still works: every analysis feature runs
+// in memory, and only the saved-scenario endpoints report that storage is not
+// configured. Nothing is ever faked.
 // ============================================================================
 
 generator client {
@@ -20,19 +23,34 @@ datasource db {
 }
 
 // ----------------------------------------------------------------------------
-// PHASE 1: No tables yet — intentionally.
+// Scenario — a saved workload analysis.
 // ----------------------------------------------------------------------------
-// We only establish the connection in Phase 1. In Phase 2 we will add a
-// `Scenario` model here to persist saved scenarios, e.g.:
+// A row stores a SNAPSHOT: the workload that was submitted plus the results the
+// deterministic engine produced for it. Snapshots are never recomputed on read,
+// so a saved scenario keeps showing the numbers it was saved with.
 //
-//   model Scenario {
-//     id        String   @id @default(cuid())
-//     name      String
-//     inputs    Json     // workload inputs (JSON)
-//     results   Json     // recommendation results (JSON)
-//     createdAt DateTime @default(now())
-//     updatedAt DateTime @updatedAt
-//   }
-//
-// Run `npx prisma db push` after adding models to create the tables.
-// ============================================================================
+// inputsJson / resultsJson are JSON encoded as text so the same schema works on
+// PostgreSQL and on the SQLite schema used for offline verification.
+model Scenario {
+  id              String   @id @default(cuid())
+  name            String
+  description     String?
+
+  // Snapshot payloads
+  inputsJson      String // { workload: {...}, instanceType: "iaasSmall", ... }
+  resultsJson     String // { recommendation: {...}, cost: {...}, elasticity: {...} }
+
+  // Denormalised summary fields — keep list & compare views fast
+  workloadName    String?
+  serviceModel    String?
+  deploymentModel String?
+  monthlyCost     Float?
+  peakTraffic     Float?
+  currency        String   @default("INR")
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([createdAt])
+  @@index([serviceModel])
+}

@@ -1,9 +1,9 @@
 // ============================================================================
-// CloudWise — Landing page (home)
+// CloudWise — Home
 // ============================================================================
-// Shows the four core features. Features that exist are linked ("Open"), the
-// rest still say which phase delivers them.
-// The chips under the hero display REAL values imported from cloudConfig.js.
+// Product landing page: what CloudWise is, the three things you can do, and how
+// the analysis works. The chips under the hero show real reference values from
+// cloudConfig.js.
 // ============================================================================
 
 import Container from "react-bootstrap/Container";
@@ -13,27 +13,13 @@ import Link from "next/link";
 import FeatureCard from "@/components/FeatureCard";
 import { SYSTEM_PARAMS, RATE_CARD } from "@/config/cloudConfig";
 
-// Inline SVG icons (stroke style, currentColor) — one per feature card.
 const icons = {
-  workload: (
+  workspace: (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M3 3v18h18" />
       <path d="M7 15v3" />
       <path d="M12 10v8" />
       <path d="M17 6v12" />
-    </svg>
-  ),
-  cost: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M21 12V7H5a2 2 0 0 1 0-4h14v4" />
-      <path d="M3 5v14a2 2 0 0 0 2 2h16v-5" />
-      <path d="M18 12a2 2 0 0 0 0 4h4v-4Z" />
-    </svg>
-  ),
-  elasticity: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <polyline points="22 7 13.5 15.5 8.5 10.5 2 17" />
-      <polyline points="16 7 22 7 22 13" />
     </svg>
   ),
   scenarios: (
@@ -43,39 +29,57 @@ const icons = {
       <polyline points="7 3 7 8 15 8" />
     </svg>
   ),
+  how: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 16v-4" />
+      <path d="M12 8h.01" />
+    </svg>
+  ),
 };
 
 const FEATURES = [
   {
-    icon: icons.workload,
-    title: "Workload Analysis & Recommendation",
+    icon: icons.workspace,
+    title: "Cloud Analysis Workspace",
     description:
-      "Describe your application and 24-hour traffic, then get a recommended service model and deployment model with the exact rule and reasoning shown.",
-    phase: "Phase 2",
-    href: "/workload",
-  },
-  {
-    icon: icons.cost,
-    title: "Cost Comparison",
-    description:
-      "Compare on-demand IaaS, reserved IaaS, PaaS, SaaS and on-premise for one month using the official ABES rate card.",
-    phase: "Phase 3",
-    href: "/cost-comparison",
-  },
-  {
-    icon: icons.elasticity,
-    title: "Elasticity Simulator",
-    description:
-      "Simulate 24 hours of auto-scaling with the one-hour scale-up delay and see exactly where SLA breaches happen.",
-    phase: "Phase 3",
-    href: "/elasticity",
+      "Configure your workload once and get a recommended service model, a five-option monthly cost comparison and a 24-hour elasticity simulation in one place.",
+    href: "/workspace",
+    cta: "Start an analysis",
   },
   {
     icon: icons.scenarios,
     title: "Saved Scenarios",
     description:
-      "Save, revisit and compare your what-if scenarios in the Neon PostgreSQL database.",
-    phase: "Phase 4",
+      "Keep every analysis you run, reopen it later, share it with a link and compare plans side by side.",
+    href: "/scenarios",
+    cta: "Open scenario library",
+  },
+  {
+    icon: icons.how,
+    title: "How It Works",
+    description:
+      "The complete rule set and pricing assumptions behind every recommendation and every rupee.",
+    href: "/how-it-works",
+    cta: "Read the details",
+  },
+];
+
+const STEPS = [
+  {
+    step: "1",
+    title: "Describe your workload",
+    text: "Application type, users, average and peak request rates, a 24-hour traffic curve, storage and data transfer.",
+  },
+  {
+    step: "2",
+    title: "See the recommendation and the costs",
+    text: "A service model and deployment model with the reasoning behind them, plus five deployment options priced for a month.",
+  },
+  {
+    step: "3",
+    title: "Simulate scaling and save",
+    text: "Replay the day hour by hour to see SLA breaches, idle capacity and savings — then save the scenario to revisit or share.",
   },
 ];
 
@@ -88,27 +92,24 @@ export default function HomePage() {
           <Row className="justify-content-center text-center">
             <Col lg={9}>
               <h1>
-                Welcome to <span className="text-cyan-accent">CloudWise</span>
+                <span className="text-cyan-accent">CloudWise</span>
               </h1>
-              <p className="lead mt-3">
-                Your intelligent cloud service and cost advisor.
-              </p>
+              <p className="lead mt-2">Cloud Workload Analysis &amp; Cost Optimization</p>
               <p className="mt-3" style={{ color: "#9fc7e8" }}>
-                Built for the ABES Cloud Hackathon 2026 — Problem 2. CloudWise
-                helps you pick the right cloud model and keep costs under
-                control.
+                Analyze your application workload, discover suitable cloud deployment
+                options, compare infrastructure costs, and understand how elastic scaling can
+                improve resource utilization.
               </p>
 
               <div className="d-flex flex-wrap gap-3 justify-content-center mt-4">
-                <Link href="/workload" className="btn cw-btn-primary">
-                  Analyze My Workload
+                <Link href="/workspace" className="btn cw-btn-primary">
+                  Start an Analysis
                 </Link>
-                <Link href="/how-we-decide" className="btn cw-btn-outline">
-                  How We Decide
+                <Link href="/how-it-works" className="btn cw-btn-outline">
+                  How It Works
                 </Link>
               </div>
 
-              {/* Real official parameters, imported from cloudConfig.js */}
               <div className="d-flex flex-wrap gap-2 justify-content-center mt-5">
                 <span className="cw-hero-chip">
                   Target utilization: {Math.round(SYSTEM_PARAMS.targetUtilization * 100)}%
@@ -136,17 +137,16 @@ export default function HomePage() {
         <Container>
           <div className="text-center mb-5">
             <h2 className="fw-bold" style={{ color: "var(--cw-navy)" }}>
-              What CloudWise does
+              What you can do
             </h2>
             <p className="text-muted">
-              Three of the four features are live. Each one is built on the same
-              central rate card and the same deterministic rules.
+              One workspace, one workload, one consistent set of answers.
             </p>
           </div>
 
           <Row className="g-4">
             {FEATURES.map((feature) => (
-              <Col key={feature.title} xs={12} sm={6} lg={3}>
+              <Col key={feature.title} xs={12} md={4}>
                 <FeatureCard {...feature} />
               </Col>
             ))}
@@ -154,26 +154,56 @@ export default function HomePage() {
         </Container>
       </section>
 
-      {/* --------------------------- Build status --------------------------- */}
+      {/* ------------------------------ Steps ------------------------------- */}
       <section className="cw-section cw-section-alt">
         <Container>
+          <div className="text-center mb-5">
+            <h2 className="fw-bold" style={{ color: "var(--cw-navy)" }}>
+              Three steps to a decision
+            </h2>
+            <p className="text-muted mb-0">
+              No separate forms, no repeated data entry — the same workload drives every
+              result.
+            </p>
+          </div>
+
+          <Row className="g-4">
+            {STEPS.map((item) => (
+              <Col key={item.step} md={4}>
+                <div className="cw-widget p-4 h-100">
+                  <div className="cw-step-badge mb-3">{item.step}</div>
+                  <h5 className="fw-bold" style={{ color: "var(--cw-navy)" }}>
+                    {item.title}
+                  </h5>
+                  <p className="text-muted mb-0">{item.text}</p>
+                </div>
+              </Col>
+            ))}
+          </Row>
+
+          <div className="text-center mt-5">
+            <Link href="/workspace" className="btn cw-btn-primary">
+              Open the Cloud Analysis Workspace
+            </Link>
+          </div>
+        </Container>
+      </section>
+
+      {/* --------------------------- Pricing note --------------------------- */}
+      <section className="cw-section">
+        <Container>
           <Row className="justify-content-center">
-            <Col lg={9} className="text-center">
-              <h3 className="fw-bold" style={{ color: "var(--cw-navy)" }}>
-                Where the build stands
-              </h3>
-              <p className="text-muted mb-3">
-                Phase 1 delivered the Next.js foundation, Bootstrap theme, central
-                cloud configuration, Neon PostgreSQL wiring and the{" "}
-                <code>/api/health</code> endpoint. Phase 2 added the workload form,
-                the deterministic recommendation engine,{" "}
-                <code>POST /api/recommend</code> and the mandatory{" "}
-                <Link href="/how-we-decide">How We Decide</Link> page. Phase 3 adds
-                the monthly cost comparison and the 24-hour elasticity simulator.
-              </p>
+            <Col lg={8} className="text-center">
+              <h4 className="fw-bold" style={{ color: "var(--cw-navy)" }}>
+                Illustrative pricing, transparent rules
+              </h4>
               <p className="text-muted mb-0">
-                Still to come: saved scenarios in the database (Phase 4). Until
-                then every workload lives only in your browser tab.
+                Costs are calculated with the CloudWise Reference Pricing Model — a published
+                set of rates used to compare deployment options on equal terms. They are
+                estimates for planning, not live market prices or provider quotations, and
+                CloudWise is not affiliated with any cloud vendor. Every recommendation and
+                every formula is documented on{" "}
+                <Link href="/how-it-works">How It Works</Link>.
               </p>
             </Col>
           </Row>

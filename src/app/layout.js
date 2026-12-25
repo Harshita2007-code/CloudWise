@@ -11,9 +11,9 @@ import AppNavbar from "@/components/Navbar";
 import AppFooter from "@/components/Footer";
 
 export const metadata = {
-  title: "CloudWise — Intelligent Cloud Service & Cost Advisor",
+  title: "CloudWise — Cloud Workload Analysis & Cost Optimization",
   description:
-    "CloudWise helps you analyze workloads, optimize cloud costs, and simulate elasticity for the ABES Cloud Hackathon 2026 (Problem 2).",
+    "Analyze your application workload, discover suitable cloud deployment options, compare infrastructure costs, and understand how elastic scaling can improve resource utilization.",
 };
 
 export default function RootLayout({ children }) {

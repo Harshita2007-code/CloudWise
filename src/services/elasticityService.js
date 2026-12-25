@@ -1,5 +1,5 @@
 // ============================================================================
-// CloudWise — 24-hour elasticity simulator (Phase 3)
+// CloudWise — 24-hour elasticity simulator
 // ----------------------------------------------------------------------------
 // Simulates auto-scaling hour by hour with the OFFICIAL rule that a new
 // instance needs one hour before it can serve traffic.
@@ -46,7 +46,7 @@ const money = (v) => roundMoney(v);
 /**
  * Validate a simulation request.
  * Custom overrides are allowed but must be clearly opted into, so the official
- * ABES parameters can never be changed by accident.
+ * reference parameters can never be changed by accident.
  */
 export function validateSimulationInput(payload) {
   const input = payload ?? {};

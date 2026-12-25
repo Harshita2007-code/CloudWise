@@ -61,16 +61,6 @@ main {
   color: #ffffff !important;
 }
 
-.cw-phase-badge {
-  background: var(--cw-cyan);
-  color: #ffffff;
-  font-size: 0.7rem;
-  font-weight: 700;
-  padding: 0.25rem 0.6rem;
-  border-radius: 999px;
-  letter-spacing: 0.5px;
-}
-
 /* --------------------------------------------------------------------------
    Hero
    -------------------------------------------------------------------------- */
@@ -178,17 +168,6 @@ main {
   height: 30px;
 }
 
-.cw-badge-phase {
-  background: var(--cw-cyan-light);
-  color: #0369a1;
-  font-size: 0.72rem;
-  font-weight: 700;
-  padding: 0.3rem 0.7rem;
-  border-radius: 999px;
-  letter-spacing: 0.4px;
-  text-transform: uppercase;
-}
-
 /* --------------------------------------------------------------------------
    Dashboard widgets
    -------------------------------------------------------------------------- */
@@ -253,7 +232,7 @@ main {
 }
 
 /* ==========================================================================
-   PHASE 2 & 3 — forms, charts, recommendations, cost & elasticity dashboard
+   Forms, charts, recommendations, cost & elasticity dashboards
    ========================================================================== */
 
 /* --------------------------------------------------------------------------
@@ -597,4 +576,235 @@ main {
 .cw-badge-live:hover {
   background: #bbf7d0;
   color: #14532d;
+}
+
+/* ==========================================================================
+   Product layout — workspace, section navigation, scenario cards
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   Sticky section navigation (workspace)
+   -------------------------------------------------------------------------- */
+.cw-section-nav {
+  position: sticky;
+  top: 56px; /* sits directly under the fixed navbar */
+  z-index: 1020;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--cw-border);
+  box-shadow: 0 4px 16px rgba(10, 37, 64, 0.06);
+}
+
+.cw-section-nav-inner {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: 0.6rem 0;
+}
+
+.cw-section-nav-title {
+  font-weight: 700;
+  color: var(--cw-navy);
+  font-size: 0.95rem;
+  white-space: nowrap;
+}
+
+.cw-section-nav-links {
+  display: flex;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+  flex: 1 1 auto;
+}
+
+.cw-section-nav-link {
+  display: inline-block;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--cw-navy);
+  background: var(--cw-light-blue);
+  border: 1px solid var(--cw-border);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.cw-section-nav-link:hover {
+  background: var(--cw-cyan-light);
+  color: var(--cw-navy);
+}
+
+.cw-section-nav-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+@media (max-width: 767.98px) {
+  .cw-section-nav {
+    position: static;
+  }
+  .cw-section-nav-actions {
+    width: 100%;
+    margin-left: 0;
+  }
+  .cw-section-nav-actions .btn {
+    flex: 1 1 0;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Workspace sections
+   -------------------------------------------------------------------------- */
+.cw-workspace-section {
+  background: #ffffff;
+  border: 1px solid var(--cw-border);
+  border-radius: 1rem;
+  box-shadow: 0 4px 24px rgba(10, 37, 64, 0.05);
+  padding: 1.5rem;
+  margin-bottom: 1.5rem;
+  scroll-margin-top: 130px; /* keeps anchored headings clear of the sticky bars */
+}
+
+.cw-section-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.9rem;
+  padding-bottom: 1rem;
+  margin-bottom: 1.25rem;
+  border-bottom: 1px solid var(--cw-border);
+}
+
+.cw-section-heading h2 {
+  font-size: 1.4rem;
+  color: var(--cw-navy);
+}
+
+.cw-subsection {
+  margin-bottom: 1.75rem;
+}
+
+.cw-subheading {
+  font-weight: 700;
+  color: var(--cw-navy);
+  font-size: 1.02rem;
+  margin-bottom: 0.85rem;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px dashed var(--cw-border);
+}
+
+/* Action bar under the form */
+.cw-action-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+}
+
+.cw-action-note {
+  font-size: 0.82rem;
+  color: var(--cw-muted);
+  flex: 1 1 100%;
+}
+
+@media (min-width: 768px) {
+  .cw-action-note {
+    flex: 0 1 auto;
+    margin-left: 0.5rem;
+  }
+}
+
+.cw-workspace-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  padding: 1.25rem 0 2rem;
+}
+
+/* Empty state */
+.cw-empty-state {
+  background: var(--cw-light-blue);
+  border: 1px dashed var(--cw-border);
+  border-radius: 1rem;
+  padding: 3rem 1.5rem;
+  text-align: center;
+  margin-bottom: 1.5rem;
+}
+
+/* --------------------------------------------------------------------------
+   Dashboard feature cards
+   -------------------------------------------------------------------------- */
+.cw-dash-card {
+  display: block;
+  background: #ffffff;
+  border: 1px solid var(--cw-border);
+  border-radius: 1rem;
+  padding: 1.5rem;
+  box-shadow: 0 4px 24px rgba(10, 37, 64, 0.06);
+  text-decoration: none;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.cw-dash-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 14px 34px rgba(10, 37, 64, 0.12);
+  border-color: #a7dfc0;
+}
+
+.cw-dash-card-cta {
+  font-weight: 700;
+  font-size: 0.85rem;
+  color: var(--cw-cyan-dark);
+}
+
+.cw-dash-card:hover .cw-dash-card-cta {
+  color: #0e7490;
+}
+
+/* --------------------------------------------------------------------------
+   Scenario library cards
+   -------------------------------------------------------------------------- */
+.cw-scenario-card {
+  background: #ffffff;
+  border: 1px solid var(--cw-border);
+  border-radius: 1rem;
+  padding: 1.25rem;
+  box-shadow: 0 4px 20px rgba(10, 37, 64, 0.06);
+  display: flex;
+  flex-direction: column;
+}
+
+.cw-scenario-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.cw-scenario-chips .badge {
+  font-weight: 600;
+  font-size: 0.72rem;
+  padding: 0.4rem 0.6rem;
+}
+
+/* Footer links */
+.cw-footer-link {
+  color: #b6c7d8;
+  text-decoration: none;
+}
+
+.cw-footer-link:hover {
+  color: #ffffff;
+  text-decoration: underline;
+}
+
+/* Neutral pill for technology names */
+.cw-tech-pill {
+  display: inline-block;
+  background: var(--cw-cyan-light);
+  color: #0369a1;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
 }
