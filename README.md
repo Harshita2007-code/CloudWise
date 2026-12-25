@@ -151,8 +151,28 @@ Nothing requires a paid plan, a card, or an AI key.
 
 1. Create a free PostgreSQL database (e.g. Neon) and copy the connection string.
 2. Put it in `.env.local` as `DATABASE_URL="postgresql://…?sslmode=require"`.
-3. Create the table: `npm run db:push`
+3. Create the `Scenario` table — pick one:
+   - `npm run db:push` — syncs `schema.prisma` straight to the database (simplest), or
+   - `npm run db:migrate` — applies `prisma/migrations/` (`prisma migrate deploy`, recommended
+     for production). Check progress with `npm run db:migrate:status`.
 4. Check: `npm run db:check`
+
+Details and the `migrate resolve` note for pre-existing databases are in
+`prisma/migrations/README.md`.
+
+### Saved-scenario behaviour
+
+- Saving recomputes the analysis **on the server** from the submitted workload, then stores a
+  snapshot (inputs + results). A saved scenario keeps the numbers it was saved with.
+- Every scenario has a permanent link: `/scenarios/<id>`. Anyone with access to the deployment
+  who opens that link sees the same snapshot.
+- Scenarios can be compared two to four at a time (`/scenarios/compare?ids=a,b`).
+- Snapshots are **read-only**: there is no edit/rename endpoint, so a stored analysis can never
+  silently drift from the workload it was saved with (`PATCH` is rejected with 405). Save a new
+  scenario instead.
+- Database problems are reported plainly: `503` “database unreachable / storage not configured”
+  or “run `db:push` to create the table” — never a fake success state, and never a raw
+  connection string in the response.
 
 Without `DATABASE_URL` the app runs fully except for saving scenarios: the scenario pages
 say **“Scenario storage is not configured”** with setup steps, and `POST /api/scenarios`

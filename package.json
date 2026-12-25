@@ -14,7 +14,9 @@
     "db:check": "node scripts/check-db.js",
     "test": "node scripts/test-app.mjs",
     "test:calc": "node scripts/test-calculations.mjs",
-    "test:scenarios": "node scripts/test-scenarios.mjs"
+    "test:scenarios": "node scripts/test-scenarios.mjs",
+    "db:migrate": "prisma migrate deploy",
+    "db:migrate:status": "prisma migrate status"
   },
   "dependencies": {
     "@prisma/client": "6.19.3",

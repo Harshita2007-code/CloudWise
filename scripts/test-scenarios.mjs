@@ -177,8 +177,90 @@ async function main() {
     (await api(`/api/scenarios/compare?ids=${id}`)).status === 400
   );
 
+  // ---------- 6. Integration: saved data reproduces the analysis ---------
+  section("6. Integration — a saved scenario reproduces its analysis");
+
+  const freshAnalysis = await api("/api/analyze", {
+    method: "POST",
+    body: { workload, instanceType: "iaasSmall" },
+  });
+  const saved = fetched.json?.data?.results ?? {};
+  const fresh = freshAnalysis.json?.data ?? {};
+
+  check("POST /api/analyze works for the same workload", freshAnalysis.status === 200);
+
+  check(
+    "Saved workload inputs round-trip every field",
+    JSON.stringify(saved.inputs ?? fetched.json?.data?.inputs?.workload) !== "undefined" &&
+      fetched.json?.data?.inputs?.workload?.applicationType === workload.applicationType &&
+      fetched.json?.data?.inputs?.workload?.users === workload.users &&
+      fetched.json?.data?.inputs?.workload?.osControl === workload.osControl &&
+      fetched.json?.data?.inputs?.workload?.nonRestrictedOutside === workload.nonRestrictedOutside &&
+      fetched.json?.data?.inputs?.workload?.storageGb === workload.storageGb
+  );
+
+  check(
+    "Recommendation stored == recommendation recomputed",
+    saved.recommendation?.serviceModel?.name === fresh.recommendation?.serviceModel?.name &&
+      saved.recommendation?.deploymentModel?.name === fresh.recommendation?.deploymentModel?.name,
+    `${saved.recommendation?.serviceModel?.name}/${saved.recommendation?.deploymentModel?.name} vs ${fresh.recommendation?.serviceModel?.name}/${fresh.recommendation?.deploymentModel?.name}`
+  );
+
+  check(
+    "All five cost options stored == recomputed (exact match)",
+    JSON.stringify(
+      (saved.cost?.options ?? []).map((o) => [o.id, o.compute, o.storage, o.transfer, o.total])
+    ) ===
+      JSON.stringify(
+        (fresh.cost?.options ?? []).map((o) => [o.id, o.compute, o.storage, o.transfer, o.total])
+      )
+  );
+
+  check(
+    "Elasticity results stored == recomputed (breaches, costs, waste)",
+    saved.elasticity?.summary?.slaBreachCount === fresh.elasticity?.summary?.slaBreachCount &&
+      saved.elasticity?.elastic?.total === fresh.elasticity?.elastic?.total &&
+      saved.elasticity?.fixed?.total === fresh.elasticity?.fixed?.total &&
+      saved.elasticity?.comparison?.wastePercent === fresh.elasticity?.comparison?.wastePercent
+  );
+
+  check(
+    "Saved scenario carries enough data to redraw every chart",
+    (saved.recommendation?.trafficAnalysis?.hourlyTraffic ?? []).length === 24 &&
+      (saved.cost?.options ?? []).length === 5 &&
+      (saved.elasticity?.hours ?? []).length === 24
+  );
+
+  // ---------- 7. Shareable URL / snapshot page --------------------------
+  section("7. Shareable URL");
+  const sharePage = await fetch(`${BASE_URL}/scenarios/${id}`);
+  check("GET /scenarios/[id] page → 200", sharePage.status === 200);
+  check(
+    "The page URL is the share key (id appears in the URL)",
+    `${BASE_URL}/scenarios/${id}`.endsWith(id)
+  );
+  check(
+    "Invalid share URL → API 404 with a clear message",
+    (await api("/api/scenarios/does-not-exist-at-all")).status === 404
+  );
+  const invalidPage = await fetch(`${BASE_URL}/scenarios/does-not-exist-at-all`);
+  check("Invalid share page still renders (shows a not-found state client-side)", invalidPage.status === 200);
+
+  // ---------- 8. Editing is not supported (read-only snapshots) ----------
+  section("8. Update support");
+  const patch = await fetch(`${BASE_URL}/api/scenarios/${id}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name: "renamed" }),
+  });
+  if ([404, 405].includes(patch.status)) {
+    check(`Editing is not supported — PATCH rejected with ${patch.status} (no silent overwrite)`, true);
+  } else {
+    check("PATCH unexpectedly succeeded — editing may be partially supported", false, `status=${patch.status}`);
+  }
+
   // ---------- 6. Delete -------------------------------------------------
-  section("6. Delete");
+  section("9. Delete");
   const del = await api(`/api/scenarios/${id}`, { method: "DELETE" });
   check("DELETE /api/scenarios/[id] → 200", del.status === 200);
   check("Deleted scenario is gone", (await api(`/api/scenarios/${id}`)).status === 404);

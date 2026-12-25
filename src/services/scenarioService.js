@@ -29,6 +29,65 @@ export class ScenarioError extends Error {
 
 const MAX_NAME_LENGTH = 120;
 
+/**
+ * Translate a raw database error into an understandable, safe message.
+ *
+ * Nothing internal leaks to the client: no connection strings, no stack traces,
+ * no "Invalid `prisma.scenario.findMany()` invocation" noise. The full error is
+ * logged on the server for debugging.
+ *
+ * @param {unknown} error — the original error
+ * @param {string} action — what we were trying to do ("load", "save", …)
+ * @returns {ScenarioError}
+ */
+export function translateDatabaseError(error, action = "complete the request") {
+  const code = error?.code ?? "";
+  const raw = typeof error?.message === "string" ? error.message : "";
+
+  // Always keep the technical detail on the server, never in the response.
+  console.error(`[scenarios] database error while trying to ${action}:`, {
+    code,
+    message: raw.split("\n").filter(Boolean).slice(0, 3).join(" | "),
+  });
+
+  const unreachable =
+    code === "P1001" ||
+    code === "P1000" ||
+    code === "P1002" ||
+    code === "P1017" ||
+    /can't reach database server|connection refused|ECONNREFUSED|timed out|authentication failed/i.test(raw);
+
+  if (unreachable) {
+    return new ScenarioError(
+      "The scenario database is currently unreachable, so scenarios cannot be loaded or saved right now. Check that DATABASE_URL points to a running database and try again.",
+      503
+    );
+  }
+
+  if (code === "P2021" || /does not exist in the current database|relation .* does not exist/i.test(raw)) {
+    return new ScenarioError(
+      "The scenario table does not exist yet. Run `npm run db:push` (or `npm run db:migrate`) once to create it.",
+      503
+    );
+  }
+
+  if (code === "P2025") {
+    return new ScenarioError("Scenario not found.", 404);
+  }
+
+  if (code === "P2002" || code === "P2003" || code === "P2000") {
+    return new ScenarioError(
+      "The scenario could not be stored because the data did not fit the database rules.",
+      400
+    );
+  }
+
+  return new ScenarioError(
+    `The scenario service could not ${action}. Please try again in a moment.`,
+    500
+  );
+}
+
 /** Map a database row to the summary shape used by lists and compare views. */
 export function toSummary(row) {
   if (!row) return null;
@@ -106,10 +165,7 @@ export async function listScenarios() {
     const rows = await db.scenario.findMany({ orderBy: { createdAt: "desc" }, take: 100 });
     return { configured: true, scenarios: rows.map(toSummary) };
   } catch (error) {
-    throw new ScenarioError(
-      `Could not read saved scenarios: ${error.message}`,
-      500
-    );
+    throw translateDatabaseError(error, "load saved scenarios");
   }
 }
 
@@ -124,7 +180,7 @@ export async function getScenario(id) {
   try {
     row = await db.scenario.findUnique({ where: { id } });
   } catch (error) {
-    throw new ScenarioError(`Could not read the scenario: ${error.message}`, 500);
+    throw translateDatabaseError(error, "load the scenario");
   }
 
   if (!row) throw new ScenarioError("Scenario not found.", 404);
@@ -185,7 +241,7 @@ export async function createScenario(payload) {
 
     return toScenario(row);
   } catch (error) {
-    throw new ScenarioError(`Could not save the scenario: ${error.message}`, 500);
+    throw translateDatabaseError(error, "save the scenario");
   }
 }
 
@@ -203,7 +259,7 @@ export async function deleteScenario(id) {
     return { id };
   } catch (error) {
     if (error instanceof ScenarioError) throw error;
-    throw new ScenarioError(`Could not delete the scenario: ${error.message}`, 500);
+    throw translateDatabaseError(error, "delete the scenario");
   }
 }
 
@@ -231,6 +287,6 @@ export async function getScenariosForComparison(ids) {
     return list.map((id) => toScenario(byId.get(id)));
   } catch (error) {
     if (error instanceof ScenarioError) throw error;
-    throw new ScenarioError(`Could not load the scenarios: ${error.message}`, 500);
+    throw translateDatabaseError(error, "load the scenarios for comparison");
   }
 }
