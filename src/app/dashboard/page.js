@@ -11,6 +11,7 @@ import Row from "react-bootstrap/Row";
 import Col from "react-bootstrap/Col";
 import Alert from "react-bootstrap/Alert";
 import Table from "react-bootstrap/Table";
+import Link from "next/link";
 import HealthStatus from "@/components/HealthStatus";
 import { SYSTEM_PARAMS, RATE_CARD } from "@/config/cloudConfig";
 import { formatINR, formatReqPerSec } from "@/utils/format";
@@ -91,10 +92,33 @@ export default function DashboardPage() {
         </p>
 
         <Alert variant="info" className="rounded-4">
-          <strong>Phase 1 — Foundation only.</strong> Workload charts and cost
-          calculations arrive in the next phases. Everything shown below is
+          <strong>Build status: Phase 3 complete.</strong> Workload analysis and
+          recommendations (Phase 2), monthly cost comparison and the 24-hour
+          elasticity simulator (Phase 3) are live. Everything on this page is
           real configuration data, not sample statistics.
         </Alert>
+
+        {/* Quick links to the working features */}
+        <Row className="g-3 mb-4">
+          {[
+            { href: "/workload", label: "Workload Analysis", desc: "Submit and validate a workload" },
+            { href: "/recommendations", label: "Recommendations", desc: "Service + deployment model" },
+            { href: "/cost-comparison", label: "Cost Comparison", desc: "Five options, one month" },
+            { href: "/elasticity", label: "Elasticity Simulator", desc: "24 hours of scaling" },
+            { href: "/how-we-decide", label: "How We Decide", desc: "Every rule documented" },
+          ].map((link) => (
+            <Col key={link.href} xs={12} sm={6} lg={4} xl>
+              <Link href={link.href} className="text-decoration-none">
+                <div className="cw-stat-card h-100">
+                  <div className="fw-bold" style={{ color: "var(--cw-navy)" }}>
+                    {link.label}
+                  </div>
+                  <div className="text-muted small">{link.desc}</div>
+                </div>
+              </Link>
+            </Col>
+          ))}
+        </Row>
 
         <Row className="g-4 mt-1">
           {/* System parameters */}

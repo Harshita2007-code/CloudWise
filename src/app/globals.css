@@ -251,3 +251,350 @@ main {
 .cw-footer strong {
   color: #ffffff;
 }
+
+/* ==========================================================================
+   PHASE 2 & 3 — forms, charts, recommendations, cost & elasticity dashboard
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   Form sections (workload form + results sections)
+   -------------------------------------------------------------------------- */
+.cw-form-section {
+  background: #ffffff;
+  border: 1px solid var(--cw-border);
+  border-radius: 1rem;
+  box-shadow: 0 4px 24px rgba(10, 37, 64, 0.06);
+  padding: 1.5rem;
+}
+
+.cw-form-section-head {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  margin-bottom: 1.25rem;
+}
+
+.cw-step-badge {
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, var(--cw-cyan), var(--cw-cyan-dark));
+  color: #ffffff;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cw-form-label {
+  font-weight: 600;
+  color: var(--cw-navy);
+  font-size: 0.9rem;
+  margin-bottom: 0.25rem;
+}
+
+.cw-field-error {
+  color: #dc2626;
+  font-size: 0.8rem;
+  margin-top: 0.25rem;
+  font-weight: 600;
+}
+
+.cw-hint-box {
+  background: var(--cw-cyan-light);
+  border: 1px solid #bae6fd;
+  border-radius: 0.85rem;
+  padding: 0.85rem 1rem;
+  font-size: 0.88rem;
+  color: #075985;
+}
+
+/* 24-hour input grid */
+.cw-hour-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+.cw-hour-cell {
+  min-width: 0;
+}
+
+.cw-hour-label {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--cw-muted);
+  letter-spacing: 0.3px;
+  margin-bottom: 0.15rem;
+}
+
+@media (max-width: 991.98px) {
+  .cw-hour-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 575.98px) {
+  .cw-hour-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .cw-form-section {
+    padding: 1.1rem;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Charts
+   -------------------------------------------------------------------------- */
+.cw-chart-box {
+  background: #ffffff;
+  border: 1px solid var(--cw-border);
+  border-radius: 1rem;
+  padding: 1.1rem 1.1rem 0.6rem;
+  box-shadow: 0 4px 24px rgba(10, 37, 64, 0.05);
+}
+
+/* --------------------------------------------------------------------------
+   Recommendation page
+   -------------------------------------------------------------------------- */
+.cw-rec-hero {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  justify-content: space-between;
+  align-items: center;
+  background: linear-gradient(135deg, var(--cw-navy) 0%, #0d3a63 100%);
+  border-radius: 1rem;
+  padding: 1.25rem 1.5rem;
+  color: #ffffff;
+}
+
+.cw-rec-label {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: #9fc7e8;
+  margin-bottom: 0.35rem;
+}
+
+.cw-model-chip {
+  display: inline-block;
+  font-size: 1.5rem;
+  font-weight: 800;
+  padding: 0.2rem 1rem;
+  border-radius: 0.75rem;
+  background: var(--cw-cyan);
+  color: #ffffff;
+  line-height: 1.35;
+}
+
+.cw-model-chip.cw-chip-service {
+  background: #4dd8ff;
+  color: #082433;
+}
+
+.cw-model-chip.cw-chip-deploy {
+  background: #8ef0c0;
+  color: #063a25;
+}
+
+.cw-rule-badge {
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 0.75rem;
+  padding: 0.5rem 0.9rem;
+  font-size: 0.85rem;
+  max-width: 100%;
+}
+
+.cw-rule-badge-label {
+  display: block;
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: #9fc7e8;
+}
+
+.cw-alt-box {
+  background: #f8fbff;
+  border: 1px solid var(--cw-border);
+  border-radius: 0.9rem;
+  padding: 1rem 1.1rem;
+}
+
+.cw-stat-card {
+  background: #ffffff;
+  border: 1px solid var(--cw-border);
+  border-radius: 0.9rem;
+  padding: 1rem 1.1rem;
+  box-shadow: 0 4px 18px rgba(10, 37, 64, 0.05);
+}
+
+/* anchor chips on the How We Decide page */
+.cw-anchor-nav {
+  gap: 0.5rem;
+}
+
+.cw-anchor-link {
+  display: inline-block;
+  background: var(--cw-light-blue);
+  border: 1px solid var(--cw-border);
+  color: var(--cw-navy);
+  border-radius: 999px;
+  padding: 0.3rem 0.9rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.cw-anchor-link:hover {
+  background: var(--cw-cyan-light);
+  color: var(--cw-navy);
+}
+
+/* --------------------------------------------------------------------------
+   Decision flow diagram (pure CSS, no image files)
+   -------------------------------------------------------------------------- */
+.cw-flow {
+  background: #f8fbff;
+  border: 1px dashed var(--cw-border);
+  border-radius: 1rem;
+  padding: 1.5rem;
+  text-align: center;
+}
+
+.cw-flow-node {
+  display: inline-block;
+  padding: 0.55rem 1rem;
+  border-radius: 0.7rem;
+  font-weight: 600;
+  font-size: 0.9rem;
+  margin: 0.25rem 0;
+}
+
+.cw-flow-start {
+  background: var(--cw-navy);
+  color: #ffffff;
+}
+
+.cw-flow-end {
+  background: var(--cw-cyan);
+  color: #ffffff;
+}
+
+.cw-flow-question {
+  background: #ffffff;
+  border: 2px solid var(--cw-cyan);
+  color: var(--cw-navy);
+}
+
+.cw-flow-answer {
+  background: #e8f7ee;
+  border: 1px solid #a7dfc0;
+  color: #0a5c34;
+}
+
+.cw-flow-arrow {
+  color: var(--cw-muted);
+  font-size: 0.85rem;
+  margin: 0.35rem 0;
+}
+
+.cw-flow-branches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  justify-content: center;
+  margin-top: 0.5rem;
+}
+
+.cw-flow-branch {
+  flex: 1 1 220px;
+  border-left: 2px solid var(--cw-border);
+  padding-left: 0.9rem;
+  text-align: left;
+}
+
+.cw-flow-tag {
+  display: inline-block;
+  background: var(--cw-light-blue);
+  color: var(--cw-blue);
+  border-radius: 999px;
+  padding: 0.1rem 0.6rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  margin-bottom: 0.35rem;
+}
+
+/* --------------------------------------------------------------------------
+   Cost comparison dashboard
+   -------------------------------------------------------------------------- */
+.cw-cost-card {
+  background: #ffffff;
+  border: 1px solid var(--cw-border);
+  border-radius: 1rem;
+  padding: 1.1rem 1.25rem;
+  box-shadow: 0 4px 20px rgba(10, 37, 64, 0.06);
+}
+
+.cw-cost-card-best {
+  border: 2px solid #22c55e;
+  box-shadow: 0 8px 24px rgba(34, 197, 94, 0.16);
+}
+
+.cw-cost-total {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--cw-navy);
+  line-height: 1.2;
+}
+
+.cw-cost-split {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  font-size: 0.78rem;
+  color: var(--cw-muted);
+  margin-top: 0.25rem;
+}
+
+.cw-row-cheapest {
+  background: #f0fdf4 !important;
+}
+
+/* Official-parameter strip in the elasticity controls */
+.cw-official-params {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.5rem;
+  background: var(--cw-light-blue);
+  border: 1px solid var(--cw-border);
+  border-radius: 0.9rem;
+  padding: 0.75rem 1rem;
+}
+
+/* Feature cards that are live now */
+.cw-feature-live {
+  border-color: #a7dfc0;
+  box-shadow: 0 8px 24px rgba(34, 197, 94, 0.14);
+}
+
+.cw-badge-live {
+  background: #dcfce7;
+  color: #15803d;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  text-decoration: none;
+}
+
+.cw-badge-live:hover {
+  background: #bbf7d0;
+  color: #14532d;
+}

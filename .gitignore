@@ -3,6 +3,16 @@
 # ---------------------------------------------------------------------------
 # Never commit dependencies, build output, or secrets to Git.
 
+# Environment variables (secrets) — NEVER commit these
+.env
+.env.*
+!.env.example
+.env.local
+.env.production
+.env.development.local
+.env.test.local
+.env.production.local
+
 # Dependencies
 node_modules/
 
@@ -11,13 +21,6 @@ node_modules/
 out/
 build/
 dist/
-
-# Environment variables (secrets) — NEVER commit these
-.env
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
 
 # Prisma generated client (regenerated on install)
 prisma/generated/
@@ -42,3 +45,7 @@ Thumbs.db
 *.temp
 *.log
 .cache/
+
+# Test / tooling output
+coverage/
+.vercel

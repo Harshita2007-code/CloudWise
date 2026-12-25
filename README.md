@@ -8,10 +8,13 @@ CloudWise helps users analyze workloads, compare cloud service models
 simulate elastic auto-scaling — so they can pick the right service and
 keep costs under control.
 
-> **Current status: Phase 1 — Project setup & infrastructure.**
-> The app shell, theme, central configuration, database connection setup
-> and health endpoint are ready. The recommendation engine, cost
-> calculator and elasticity simulation arrive in later phases.
+> **Current status: Phase 3 — Cost comparison & elasticity simulator complete.**
+> Phase 1 delivered the app shell, theme, central configuration, database
+> wiring and health endpoint. Phase 2 added the workload analysis form, the
+> deterministic recommendation engine and the mandatory *How We Decide* page.
+> Phase 3 adds the five-option monthly cost comparison and the interactive
+> 24-hour elasticity simulator. Saved scenarios (database persistence) are the
+> remaining Phase 4 work.
 
 ---
 
@@ -61,31 +64,48 @@ cloudwise/
 ├── prisma/
 │   └── schema.prisma              # Prisma schema (datasource; tables in Phase 2)
 ├── scripts/
-│   └── check-db.js                # Honest database connection test
+│   ├── check-db.js                # Honest database connection test
+│   ├── test-phase2.mjs            # Phase 2 API/page test suite (33 checks)
+│   └── test-phase3.mjs            # Phase 3 cost + elasticity suite (69 checks)
 ├── src/
 │   ├── app/
 │   │   ├── api/
-│   │   │   └── health/
-│   │   │       └── route.js       # GET /api/health
-│   │   ├── dashboard/
-│   │   │   └── page.js            # Dashboard page
-│   │   ├── layout.js              # Root layout (Bootstrap + Navbar + Footer)
-│   │   ├── page.js                # Landing page (Welcome + feature cards)
-│   │   ├── globals.css            # CloudWise theme (navy / cyan / light blue)
-│   │   └── icon.svg               # App favicon
+│   │   │   ├── health/route.js        # GET  /api/health
+│   │   │   ├── recommend/route.js     # POST /api/recommend   (Phase 2)
+│   │   │   ├── cost-estimate/route.js # POST /api/cost-estimate (Phase 3)
+│   │   │   └── simulate/route.js      # POST /api/simulate    (Phase 3)
+│   │   ├── dashboard/page.js          # Dashboard page
+│   │   ├── workload/page.js           # Phase 2 — workload form
+│   │   ├── recommendations/page.js    # Phase 2 — recommendations
+│   │   ├── how-we-decide/page.js      # Phase 2 — mandatory rules documentation
+│   │   ├── cost-comparison/page.js    # Phase 3 — cost dashboard
+│   │   ├── elasticity/page.js         # Phase 3 — elasticity simulator
+│   │   ├── layout.js                  # Root layout (Bootstrap + Navbar + Footer)
+│   │   ├── page.js                    # Landing page
+│   │   ├── globals.css                # CloudWise theme (navy / cyan / light blue)
+│   │   └── icon.svg                   # App favicon
 │   ├── components/
-│   │   ├── Navbar.js              # Top navigation
-│   │   ├── FeatureCard.js         # Reusable feature card
-│   │   ├── HealthStatus.js        # Live /api/health widget (client)
-│   │   └── Footer.js              # Footer
+│   │   ├── Navbar.js                  # Top navigation
+│   │   ├── FeatureCard.js             # Reusable feature card
+│   │   ├── HealthStatus.js            # Live /api/health widget (client)
+│   │   ├── TrafficChart.js            # 24-hour Chart.js line chart
+│   │   ├── charts/CwChart.js          # Generic line / bar / stacked chart
+│   │   └── Footer.js                  # Footer
 │   ├── services/
-│   │   └── healthService.js       # API calls via axios
+│   │   ├── healthService.js           # API calls via axios
+│   │   ├── recommendationService.js   # ⭐ validation + deterministic rules
+│   │   ├── costCalculationService.js  # ⭐ five-option monthly cost engine
+│   │   └── elasticityService.js       # ⭐ 24-hour scaling simulation
 │   ├── lib/
-│   │   └── prisma.js              # Prisma client singleton
+│   │   └── prisma.js                  # Prisma client singleton
 │   ├── config/
-│   │   └── cloudConfig.js         # ⭐ ALL official ABES parameters
+│   │   ├── cloudConfig.js             # ⭐ ALL official ABES parameters
+│   │   └── trafficTemplates.js        # 24-hour sample templates + hour labels
 │   └── utils/
-│       └── format.js              # ₹ / req-per-sec formatting helpers
+│       ├── format.js                  # ₹ / req-per-sec formatting helpers
+│       ├── costHelpers.js             # money rounding / ranking helpers
+│       ├── scalingHelpers.js          # ⭐ instance formula + instance catalog
+│       └── workloadStorage.js         # sessionStorage bridge between pages
 ├── .env.example                   # Environment variable template (safe to commit)
 ├── .gitignore                     # Excludes node_modules, .next, .env* …
 ├── eslint.config.mjs              # ESLint (flat config)
@@ -124,9 +144,53 @@ Then edit `.env.local` and fill in your Neon connection string (see
 [Section 7](#7-neon-database-setup)). The file `.env.local` is listed in
 `.gitignore` and must **never** be committed.
 
-| Variable | Required | Description |
+| Variable | Purpose | Required |
 | --- | --- | --- |
-| `DATABASE_URL` | Yes (for DB features) | Neon PostgreSQL connection string |
+| `DATABASE_URL` | Neon PostgreSQL connection string (Prisma) | Yes for DB features (Phase 4) |
+| `NEXT_PUBLIC_APP_URL` | Public URL of the running app | Yes |
+| `NODE_ENV` | `development` / `production` | No (Next sets it) |
+| `AI_API_KEY` | Optional AI integration | No |
+| `AI_MODEL` | Optional AI model name | No |
+| `EXTERNAL_API_KEY` | Optional external API integration | No |
+
+**Nothing in CloudWise requires a paid plan, a card, or an AI key.** The app is
+fully functional with only `DATABASE_URL` left empty for Phases 1–3 (only
+`npm run db:check` reports it as unconfigured — it never pretends to be
+connected).
+
+### 5.1 Setting up `.env.local` (local development)
+
+1. Copy the template: `cp .env.example .env.local`
+2. Copy the variable **names** exactly as they appear in `.env.example`.
+3. Paste your real credentials as values (never share them in chat, screenshots
+   or commits).
+4. Test the configuration:
+   ```bash
+   npm run db:check     # honest DATABASE_URL / Neon connectivity check
+   npm run dev          # then open http://localhost:3000/dashboard
+   ```
+5. Private variables are read with `process.env.X` **only in server code**.
+   Only values prefixed `NEXT_PUBLIC_` may reach the browser — CloudWise uses
+   exactly one (`NEXT_PUBLIC_APP_URL`), which is public information.
+
+### 5.2 Setting environment variables on Vercel
+
+1. Vercel Dashboard → your project → **Settings → Environment Variables**.
+2. Add each variable for **Production**, **Preview** and **Development**.
+3. Paste the Neon connection string into `DATABASE_URL` (copy it again from
+   Neon for the deployed database — do not reuse a local secret you have shared
+   anywhere).
+4. Save, then **Redeploy** (env changes only apply to new deployments).
+5. Verify: `https://<your-app>.vercel.app/api/health` should return `"success": true`.
+
+### 5.3 Credential safety checklist
+
+- `.env`, `.env.*` are git-ignored; `!.env.example` keeps the template tracked.
+- No secret is ever written into `src/`, scripts, docs or API responses.
+- If a real credential is ever committed, **deleting the file is not enough** —
+  rotate the credential (Neon → reset password / recreate the role; API
+  providers → revoke and re-issue the key) and then purge Git history
+  (`git filter-repo` or BFG) before pushing.
 
 ---
 
@@ -270,13 +334,138 @@ import { SYSTEM_PARAMS, RATE_CARD } from "@/config/cloudConfig";
 
 ## 11. Roadmap
 
-| Phase | Deliverable |
+| Phase | Deliverable | Status |
+| --- | --- | --- |
+| 1 | Project setup, theme, central config, DB connection, health endpoint | ✅ Done |
+| 2 | Workload analysis form, deterministic recommendation engine, `/how-we-decide` | ✅ Done |
+| 3 | Monthly cost comparison + 24-hour elasticity simulator | ✅ Done |
+| 4 | Saved scenarios (Neon + Prisma persistence), auth-free scenario sharing | 🔜 Next |
+
+---
+
+## 12. Phase 2 — Workload Analysis & Recommendation Engine
+
+### Pages
+
+| Route | What it does |
 | --- | --- |
-| **1 (current)** | Project setup, theme, config, DB connection, health endpoint |
-| 2 | Workload analysis + recommendation engine |
-| 3 | Cost optimization calculator |
-| 4 | Elasticity simulation + Chart.js charts |
-| 5 | Saved scenarios (Neon persistence) + polish |
+| `/workload` | 4-section form (basic info, 24-hour traffic, storage/transfer, technical requirements) with live validation + Chart.js preview |
+| `/recommendations` | Service model, deployment model, workload summary, traffic analysis, next steps |
+| `/how-we-decide` | Mandatory documentation: every model defined, decision tables, service-vs-deployment distinction, decision-flow diagram |
+
+### API
+
+`POST /api/recommend` → `200` with `{ success, data }`, `400` for invalid input
+(field-level `errors`), `405` for any other method.
+
+### Decision rules (application-level, documented, deterministic)
+
+Service model — first match wins:
+
+| Rule | Condition | Result |
+| --- | --- | --- |
+| S1 | OS-level control required = Yes | **IaaS** |
+| S2 | OS control = No, ready-made application | **SaaS** |
+| S3 | OS control = No, own application code | **PaaS** |
+| S4 | OS control = No, delivery = Not sure | **PaaS** + documented assumption |
+
+Deployment model:
+
+| Rule | Condition | Result |
+| --- | --- | --- |
+| D1 | Data must stay on campus = No | **Public Cloud** |
+| D2 | Campus = Yes, non-restricted parts may run outside = Yes | **Hybrid Cloud** |
+| D3 | Campus = Yes, nothing may run outside = No | **Private Cloud** |
+| D4 | Campus = Yes, outside = Not sure | peak ≥ 2× average (or peak > 400 req/s) → **Hybrid**, else **Private** |
+| D5 | Multiple organisations share the platform | **Community Cloud** — explained, never auto-recommended |
+
+> These are CloudWise rules, **not** official ABES-mandated formulas. The
+> applied rule is displayed on every recommendation.
+
+State between pages lives in `sessionStorage` (`cloudwise.workload`) only — no
+database records until Phase 4.
+
+---
+
+## 13. Phase 3 — Cost Comparison & Elasticity Simulator
+
+### Pages
+
+| Route | What it does |
+| --- | --- |
+| `/cost-comparison` | Five options (on-demand IaaS, reserved IaaS, PaaS, SaaS, on-premise) with compute / storage / transfer / total, charts, cheapest & most-expensive indicators, per-option drill-down |
+| `/elasticity` | Hour-by-hour auto-scaling simulation with the 1-hour scale-up delay, 4 charts, SLA breach table, fixed-vs-elastic comparison |
+
+Both pages redirect to `/workload` when the tab has no workload.
+
+### APIs
+
+- `POST /api/cost-estimate` — `{ workloadName?, users, storageGb, dataTransferGb, hourlyTraffic[24] }`
+- `POST /api/simulate` — `{ hourlyTraffic[24], instanceType, useCustomParams?, targetUtilization?, minInstances?, scaleUpDelayHours? }`
+
+Both return `400` with `errors` for invalid input and `405` for wrong methods.
+
+### Formulas (the viva answers)
+
+**Instances needed** (used by both features, implemented once in
+`src/utils/scalingHelpers.js`):
+
+```text
+instances = CEILING( requests per second / (instance capacity × 0.70) )
+            but never fewer than 1
+```
+
+Why 0.70: the official target utilization — we keep 30% headroom so a machine
+is never driven to 100% CPU.
+
+**Cost comparison** (month = 30 identical days = 720 hours):
+
+| Option | Compute formula |
+| --- | --- |
+| On-demand IaaS | `Σ over 24 h (instances × ₹rate) × 30` |
+| Reserved IaaS | `peak instances × rate × (1 − 0.40) × 720` (billed for all 720 h) |
+| PaaS | `Σ over 24 h (CEILING(rps / (150 × 0.70)) × ₹6) × 30` |
+| SaaS | `users × ₹150` (unlimited capacity) |
+| On-premise | `units × (2,40,000 ÷ 36 + 3,000)`, `units = CEILING(peak ÷ 400)` |
+
+Storage `= GB × ₹2` and transfer `= GB × ₹5` are identical for every option
+(same official rates, no invented fees).
+
+**VM size rule:** smallest size whose single instance covers the peak at 70%
+(Small ≤ 70, Medium ≤ 140, otherwise Large, then scale out). The rate card is
+linear (₹0.04 per req/s of capacity for all sizes), so no size is cheaper per
+unit of capacity.
+
+**Elasticity simulation order of operations per hour:**
+0. instances scheduled earlier become available *before* the hour starts;
+1. read the hour's traffic; 2. compute required = CEILING(rps/(cap×0.70));
+3. active = instances running; 4. usable = active × cap × 0.70;
+5. breach if traffic > usable (record shortfall); 6. cost = active × rate;
+7. if required > active, schedule the difference for `hour + 1`; if
+required < active, scale down immediately (never below 1).
+
+**SLA breach:** `traffic demand > active instances × capacity × 70%`.
+Breaches are caused by the one-hour delay: at hour *h* we only learn we are
+short, and the machines start serving at *h+1*.
+
+**Waste / savings:**
+- `waste % = (fixed instance-hours − required instance-hours) ÷ fixed instance-hours × 100`
+- `savings = fixed 24-h cost − elastic 24-h cost` (a negative value is reported
+  honestly as "elastic cost more")
+
+24-hour results are extrapolated to a month (×30) and always labelled as an
+extrapolation.
+
+### Tests
+
+```bash
+npm run build && npm start        # terminal 1
+npm run test:phase2               # terminal 2 — 33 checks
+npm run test:phase3               # terminal 2 — 69 checks
+```
+
+Both suites hit the real running API (no mocks). The Phase 3 suite contains
+hand-computed expectations with the arithmetic written in comments.
 
 ---
 

@@ -1,10 +1,9 @@
 // ============================================================================
 // CloudWise — Landing page (home)
 // ============================================================================
-// Phase 1 scope: welcome message + the four planned features shown as
-// "coming in later phases". NO fake calculations or statistics are shown.
-// The small chips under the hero display REAL values imported from the
-// central cloudConfig.js (the official ABES parameters).
+// Shows the four core features. Features that exist are linked ("Open"), the
+// rest still say which phase delivers them.
+// The chips under the hero display REAL values imported from cloudConfig.js.
 // ============================================================================
 
 import Container from "react-bootstrap/Container";
@@ -12,7 +11,7 @@ import Row from "react-bootstrap/Row";
 import Col from "react-bootstrap/Col";
 import Link from "next/link";
 import FeatureCard from "@/components/FeatureCard";
-import { SYSTEM_PARAMS } from "@/config/cloudConfig";
+import { SYSTEM_PARAMS, RATE_CARD } from "@/config/cloudConfig";
 
 // Inline SVG icons (stroke style, currentColor) — one per feature card.
 const icons = {
@@ -49,31 +48,34 @@ const icons = {
 const FEATURES = [
   {
     icon: icons.workload,
-    title: "Workload Analysis",
+    title: "Workload Analysis & Recommendation",
     description:
-      "Analyze your application's request load and capacity needs to understand how many instances you really require.",
+      "Describe your application and 24-hour traffic, then get a recommended service model and deployment model with the exact rule and reasoning shown.",
     phase: "Phase 2",
+    href: "/workload",
   },
   {
     icon: icons.cost,
-    title: "Cost Optimization",
+    title: "Cost Comparison",
     description:
-      "Compare IaaS, PaaS, SaaS and on-premise options using the official ABES rate card and find the cheapest fit.",
+      "Compare on-demand IaaS, reserved IaaS, PaaS, SaaS and on-premise for one month using the official ABES rate card.",
     phase: "Phase 3",
+    href: "/cost-comparison",
   },
   {
     icon: icons.elasticity,
-    title: "Elasticity Simulation",
+    title: "Elasticity Simulator",
     description:
-      "Simulate auto-scaling behaviour over time — see how instances scale up and down against the 70% utilization target.",
-    phase: "Phase 4",
+      "Simulate 24 hours of auto-scaling with the one-hour scale-up delay and see exactly where SLA breaches happen.",
+    phase: "Phase 3",
+    href: "/elasticity",
   },
   {
     icon: icons.scenarios,
     title: "Saved Scenarios",
     description:
-      "Save, revisit and compare your what-if scenarios. Stored safely in the Neon PostgreSQL database.",
-    phase: "Phase 5",
+      "Save, revisit and compare your what-if scenarios in the Neon PostgreSQL database.",
+    phase: "Phase 4",
   },
 ];
 
@@ -98,11 +100,11 @@ export default function HomePage() {
               </p>
 
               <div className="d-flex flex-wrap gap-3 justify-content-center mt-4">
-                <Link href="/dashboard" className="btn cw-btn-primary">
-                  Open Dashboard
+                <Link href="/workload" className="btn cw-btn-primary">
+                  Analyze My Workload
                 </Link>
-                <Link href="/api/health" className="btn cw-btn-outline">
-                  View API Health
+                <Link href="/how-we-decide" className="btn cw-btn-outline">
+                  How We Decide
                 </Link>
               </div>
 
@@ -120,6 +122,9 @@ export default function HomePage() {
                 <span className="cw-hero-chip">
                   Billing: {SYSTEM_PARAMS.billingHours} hrs/month
                 </span>
+                <span className="cw-hero-chip">
+                  IaaS from ₹{RATE_CARD.iaasSmall.hourlyRate}/hour
+                </span>
               </div>
             </Col>
           </Row>
@@ -131,11 +136,11 @@ export default function HomePage() {
         <Container>
           <div className="text-center mb-5">
             <h2 className="fw-bold" style={{ color: "var(--cw-navy)" }}>
-              What CloudWise will do
+              What CloudWise does
             </h2>
             <p className="text-muted">
-              Four core features, delivered phase by phase. Phase 1 (this
-              build) is the foundation — the features below arrive next.
+              Three of the four features are live. Each one is built on the same
+              central rate card and the same deterministic rules.
             </p>
           </div>
 
@@ -149,21 +154,26 @@ export default function HomePage() {
         </Container>
       </section>
 
-      {/* ------------------------- Phase 1 notice --------------------------- */}
+      {/* --------------------------- Build status --------------------------- */}
       <section className="cw-section cw-section-alt">
         <Container>
           <Row className="justify-content-center">
-            <Col lg={8} className="text-center">
+            <Col lg={9} className="text-center">
               <h3 className="fw-bold" style={{ color: "var(--cw-navy)" }}>
-                Phase 1 — Foundation is ready
+                Where the build stands
               </h3>
+              <p className="text-muted mb-3">
+                Phase 1 delivered the Next.js foundation, Bootstrap theme, central
+                cloud configuration, Neon PostgreSQL wiring and the{" "}
+                <code>/api/health</code> endpoint. Phase 2 added the workload form,
+                the deterministic recommendation engine,{" "}
+                <code>POST /api/recommend</code> and the mandatory{" "}
+                <Link href="/how-we-decide">How We Decide</Link> page. Phase 3 adds
+                the monthly cost comparison and the 24-hour elasticity simulator.
+              </p>
               <p className="text-muted mb-0">
-                The Next.js app, Bootstrap 5 theme, central cloud
-                configuration, Neon PostgreSQL connection setup and the
-                <code> /api/health </code>
-                endpoint are all in place. The recommendation engine, cost
-                calculator and elasticity simulation arrive in the next
-                phases.
+                Still to come: saved scenarios in the database (Phase 4). Until
+                then every workload lives only in your browser tab.
               </p>
             </Col>
           </Row>
