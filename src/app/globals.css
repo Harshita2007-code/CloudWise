@@ -1,0 +1,253 @@
+/* ==========================================================================
+   CloudWise — Global theme
+   --------------------------------------------------------------------------
+   Design language: white background, light-blue surfaces, navy primary,
+   cyan accents, rounded cards, subtle shadows. Modern SaaS dashboard look.
+   ========================================================================== */
+
+:root {
+  --cw-navy: #0a2540;
+  --cw-navy-dark: #071a2e;
+  --cw-blue: #0b5ed7;
+  --cw-cyan: #00b4d8;
+  --cw-cyan-dark: #0096c7;
+  --cw-cyan-light: #e6f7fb;
+  --cw-light-blue: #eaf4ff;
+  --cw-border: #dbeafe;
+  --cw-text: #1f2937;
+  --cw-muted: #64748b;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: #ffffff;
+  color: var(--cw-text);
+  font-family:
+    "Inter", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial,
+    sans-serif;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+main {
+  flex: 1;
+}
+
+/* --------------------------------------------------------------------------
+   Navbar
+   -------------------------------------------------------------------------- */
+.cw-navbar {
+  background: linear-gradient(90deg, var(--cw-navy) 0%, #0d3a63 100%);
+  box-shadow: 0 2px 12px rgba(10, 37, 64, 0.25);
+}
+
+.cw-navbar .navbar-brand {
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  color: #ffffff !important;
+}
+
+.cw-navbar .nav-link {
+  color: #cfe8ff !important;
+  font-weight: 500;
+}
+
+.cw-navbar .nav-link:hover,
+.cw-navbar .nav-link.active {
+  color: #ffffff !important;
+}
+
+.cw-phase-badge {
+  background: var(--cw-cyan);
+  color: #ffffff;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  letter-spacing: 0.5px;
+}
+
+/* --------------------------------------------------------------------------
+   Hero
+   -------------------------------------------------------------------------- */
+.cw-hero {
+  background:
+    radial-gradient(ellipse at top right, rgba(0, 180, 216, 0.35), transparent 55%),
+    linear-gradient(135deg, var(--cw-navy) 0%, #0d3a63 55%, #0e5a8a 100%);
+  color: #ffffff;
+  padding: 5rem 0 4.5rem;
+}
+
+.cw-hero h1 {
+  font-weight: 800;
+  font-size: clamp(2rem, 5vw, 3.4rem);
+  line-height: 1.15;
+}
+
+.cw-hero .lead {
+  color: #bfe3ff;
+  font-size: 1.25rem;
+}
+
+.cw-hero .text-cyan-accent {
+  color: #4dd8ff;
+}
+
+.cw-btn-primary {
+  background: var(--cw-cyan);
+  border: none;
+  color: #ffffff;
+  font-weight: 600;
+  padding: 0.7rem 1.6rem;
+  border-radius: 0.75rem;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.cw-btn-primary:hover {
+  background: var(--cw-cyan-dark);
+  color: #ffffff;
+  transform: translateY(-2px);
+}
+
+.cw-btn-outline {
+  border: 2px solid rgba(255, 255, 255, 0.7);
+  color: #ffffff;
+  font-weight: 600;
+  padding: 0.65rem 1.5rem;
+  border-radius: 0.75rem;
+  transition: all 0.2s ease;
+}
+
+.cw-btn-outline:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: #ffffff;
+  color: #ffffff;
+}
+
+.cw-hero-chip {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 999px;
+  padding: 0.35rem 0.9rem;
+  font-size: 0.85rem;
+  color: #e0f2fe;
+}
+
+/* --------------------------------------------------------------------------
+   Feature cards
+   -------------------------------------------------------------------------- */
+.cw-section {
+  padding: 4rem 0;
+}
+
+.cw-section-alt {
+  background: var(--cw-light-blue);
+}
+
+.cw-feature-card {
+  background: #ffffff;
+  border: 1px solid var(--cw-border);
+  border-radius: 1rem;
+  box-shadow: 0 4px 24px rgba(10, 37, 64, 0.06);
+  height: 100%;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.cw-feature-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 14px 36px rgba(10, 37, 64, 0.13);
+}
+
+.cw-icon-badge {
+  width: 58px;
+  height: 58px;
+  border-radius: 16px;
+  background: var(--cw-light-blue);
+  color: var(--cw-blue);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cw-icon-badge svg {
+  width: 30px;
+  height: 30px;
+}
+
+.cw-badge-phase {
+  background: var(--cw-cyan-light);
+  color: #0369a1;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+}
+
+/* --------------------------------------------------------------------------
+   Dashboard widgets
+   -------------------------------------------------------------------------- */
+.cw-widget {
+  background: #ffffff;
+  border: 1px solid var(--cw-border);
+  border-radius: 1rem;
+  box-shadow: 0 4px 24px rgba(10, 37, 64, 0.06);
+  height: 100%;
+}
+
+.cw-param-value {
+  font-size: 1.6rem;
+  font-weight: 800;
+  color: var(--cw-navy);
+}
+
+.cw-param-label {
+  color: var(--cw-muted);
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.cw-table thead th {
+  background: var(--cw-light-blue);
+  color: var(--cw-navy);
+  border-bottom: 2px solid var(--cw-border);
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.cw-status-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: 0.4rem;
+}
+
+.cw-status-ok {
+  background: #22c55e;
+}
+
+.cw-status-bad {
+  background: #ef4444;
+}
+
+/* --------------------------------------------------------------------------
+   Footer
+   -------------------------------------------------------------------------- */
+.cw-footer {
+  background: var(--cw-navy-dark);
+  color: #94a3b8;
+  padding: 2rem 0;
+  font-size: 0.9rem;
+}
+
+.cw-footer strong {
+  color: #ffffff;
+}

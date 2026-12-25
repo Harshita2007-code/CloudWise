@@ -1,0 +1,38 @@
+// ============================================================================
+// CloudWise — Prisma schema
+// ============================================================================
+// Prisma is our ORM (Object-Relational Mapper) for talking to the database.
+// Docs: https://www.prisma.io/docs/concepts/components/prisma-schema
+//
+// Database: Neon PostgreSQL (free tier) — https://neon.tech
+// The connection string comes from the DATABASE_URL environment variable
+// (see .env.example). Real credentials live in .env.local and are NEVER
+// committed to Git.
+// ============================================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ----------------------------------------------------------------------------
+// PHASE 1: No tables yet — intentionally.
+// ----------------------------------------------------------------------------
+// We only establish the connection in Phase 1. In Phase 2 we will add a
+// `Scenario` model here to persist saved scenarios, e.g.:
+//
+//   model Scenario {
+//     id        String   @id @default(cuid())
+//     name      String
+//     inputs    Json     // workload inputs (JSON)
+//     results   Json     // recommendation results (JSON)
+//     createdAt DateTime @default(now())
+//     updatedAt DateTime @updatedAt
+//   }
+//
+// Run `npx prisma db push` after adding models to create the tables.
+// ============================================================================
