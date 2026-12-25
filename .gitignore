@@ -22,9 +22,6 @@ out/
 build/
 dist/
 
-# Prisma generated client (regenerated on install)
-prisma/generated/
-
 # Logs
 npm-debug.log*
 yarn-debug.log*

@@ -32,7 +32,12 @@ import ElasticitySection from "@/components/analysis/ElasticitySection";
 import { emptyTrafficCurve, TRAFFIC_TEMPLATES } from "@/config/trafficTemplates";
 import { validateWorkload } from "@/services/recommendationService";
 import { SYSTEM_PARAMS } from "@/config/cloudConfig";
-import { saveWorkload, loadWorkload } from "@/utils/workloadStorage";
+import {
+  saveWorkload,
+  loadWorkload,
+  loadSimulatorSettings,
+  clearSimulatorSettings,
+} from "@/utils/workloadStorage";
 
 const EMPTY_FORM = {
   workloadName: "",
@@ -180,6 +185,28 @@ export default function WorkspacePage() {
       )
     );
     setHours(saved.hourlyTraffic.map((v) => String(v)));
+
+    // A saved scenario may have queued simulator settings ("Restore in
+    // workspace"). Apply them once, then clear them so a later refresh does not
+    // silently re-apply old settings.
+    const simulator = loadSimulatorSettings();
+    if (simulator) {
+      if (typeof simulator.instanceType === "string") setInstanceType(simulator.instanceType);
+      setUseCustom(Boolean(simulator.useCustomParams));
+      setCustom((prev) => ({
+        targetUtilization:
+          Number(simulator.targetUtilization) > 0
+            ? Number(simulator.targetUtilization)
+            : prev.targetUtilization,
+        minInstances:
+          Number(simulator.minInstances) > 0 ? Number(simulator.minInstances) : prev.minInstances,
+        scaleUpDelayHours:
+          Number(simulator.scaleUpDelayHours) >= 0
+            ? Number(simulator.scaleUpDelayHours)
+            : prev.scaleUpDelayHours,
+      }));
+      clearSimulatorSettings();
+    }
   }, []);
 
   // ---- Handlers ----------------------------------------------------------

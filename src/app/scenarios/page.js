@@ -157,15 +157,14 @@ export default function ScenariosPage() {
               <h6 className="fw-bold mb-2">How to enable saved scenarios</h6>
               <ol className="small mb-0 ps-3">
                 <li>
-                  Create a free PostgreSQL database (Neon works well) and copy its connection
-                  string.
+                  Create a free Neon PostgreSQL database and copy its connection string.
                 </li>
                 <li>
                   Add it to <code>.env.local</code> as <code>DATABASE_URL=…</code> (or set it
                   in your hosting provider&apos;s environment variables).
                 </li>
                 <li>
-                  Run <code>npm run db:push</code> to create the tables.
+                  Run <code>npm run db:migrate</code> to create the scenarios table.
                 </li>
                 <li>Reload this page — scenarios you save will appear here.</li>
               </ol>
@@ -251,6 +250,12 @@ export default function ScenariosPage() {
                         </Badge>
                       )}
                     </div>
+
+                    {scenario.shareId && (
+                      <p className="text-muted small mt-2 mb-0">
+                        Share: <code>/scenarios/s/{scenario.shareId}</code>
+                      </p>
+                    )}
 
                     <div className="d-flex flex-wrap gap-2 mt-3">
                       <Link href={`/scenarios/${scenario.id}`} className="btn btn-sm cw-btn-primary">

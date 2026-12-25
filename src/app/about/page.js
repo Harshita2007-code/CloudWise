@@ -131,7 +131,8 @@ export default function AboutPage() {
               <p className="text-muted mb-2">
                 CloudWise is built as a modern web application: Next.js App Router with React
                 on the front end, Bootstrap for layout, Chart.js for visualization, and
-                Prisma with PostgreSQL for saved scenarios. All calculations run in reusable
+                Neon PostgreSQL (through the serverless driver, with plain parameterised SQL)
+                for saved scenarios. All calculations run in reusable
                 service modules — the same code powers the interface and the public API — and
                 the deployment is a standard managed hosting setup.
               </p>
@@ -141,8 +142,8 @@ export default function AboutPage() {
                   "React",
                   "Bootstrap 5",
                   "Chart.js",
-                  "Prisma ORM",
-                  "PostgreSQL",
+                  "Neon PostgreSQL",
+                  "@neondatabase/serverless",
                 ].map((tech) => (
                   <span key={tech} className="cw-tech-pill">
                     {tech}

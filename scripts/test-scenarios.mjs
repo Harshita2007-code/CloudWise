@@ -1,8 +1,8 @@
 // ============================================================================
 // CloudWise — Saved-scenario test suite (database CRUD)
 // ----------------------------------------------------------------------------
-// Requires a running server AND a configured database:
-//     DATABASE_URL=... npm run db:push      # create the table once
+// Requires a running server AND a configured Neon database:
+//     DATABASE_URL=... npm run db:migrate   # create the table once
 //     npm run build && npm start            # terminal 1
 //     npm run test:scenarios                # terminal 2
 //
@@ -100,7 +100,7 @@ async function main() {
   }
 
   if (!HAS_DB) {
-    skip("Full CRUD round-trip", "set DATABASE_URL and run `npm run db:push` first");
+    skip("Full CRUD round-trip", "set DATABASE_URL and run `npm run db:migrate` first");
     report();
     return;
   }
@@ -114,6 +114,12 @@ async function main() {
   check("POST /api/scenarios → 201", created.status === 201, `status=${created.status} ${JSON.stringify(created.json?.error ?? "")}`);
   const id = created.json?.data?.id;
   check("Response contains an id", typeof id === "string" && id.length > 0);
+  const shareId = created.json?.data?.shareId;
+  check(
+    "Response contains a unique share id (different from the internal id)",
+    typeof shareId === "string" && shareId.length >= 8 && shareId !== id,
+    `shareId=${shareId}`
+  );
   check("Server stored the recommended models", Boolean(created.json?.data?.serviceModel) && Boolean(created.json?.data?.deploymentModel));
   check("Server recomputed and stored the results", Boolean(created.json?.data?.results?.cost?.options?.length));
 
@@ -157,6 +163,10 @@ async function main() {
   check(
     "Both scenarios appear in the list, newest first",
     list2.json?.data?.scenarios?.length >= 2 && list2.json.data.scenarios[0].id === idB
+  );
+  check(
+    "List summaries carry the share id (so links can be built without a second query)",
+    (list2.json?.data?.scenarios ?? []).every((row) => typeof row.shareId === "string")
   );
 
   const compare = await api(`/api/scenarios/compare?ids=${id},${idB}`);
@@ -231,39 +241,171 @@ async function main() {
       (saved.elasticity?.hours ?? []).length === 24
   );
 
-  // ---------- 7. Shareable URL / snapshot page --------------------------
-  section("7. Shareable URL");
-  const sharePage = await fetch(`${BASE_URL}/scenarios/${id}`);
-  check("GET /scenarios/[id] page → 200", sharePage.status === 200);
-  check(
-    "The page URL is the share key (id appears in the URL)",
-    `${BASE_URL}/scenarios/${id}`.endsWith(id)
-  );
-  check(
-    "Invalid share URL → API 404 with a clear message",
-    (await api("/api/scenarios/does-not-exist-at-all")).status === 404
-  );
-  const invalidPage = await fetch(`${BASE_URL}/scenarios/does-not-exist-at-all`);
-  check("Invalid share page still renders (shows a not-found state client-side)", invalidPage.status === 200);
+  // ---------- 6b. SQL injection + data integrity ------------------------
+  section("6b. Parameterised SQL — injection attempts are just data");
 
-  // ---------- 8. Editing is not supported (read-only snapshots) ----------
-  section("8. Update support");
-  const patch = await fetch(`${BASE_URL}/api/scenarios/${id}`, {
-    method: "PATCH",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ name: "renamed" }),
+  const nastyName = "Robert'); DROP TABLE scenarios;--";
+  const nastyDescription = `Line1'); UPDATE scenarios SET name='hacked';--`;
+  const injected = await api("/api/scenarios", {
+    method: "POST",
+    body: { name: nastyName, description: nastyDescription, workload },
   });
-  if ([404, 405].includes(patch.status)) {
-    check(`Editing is not supported — PATCH rejected with ${patch.status} (no silent overwrite)`, true);
-  } else {
-    check("PATCH unexpectedly succeeded — editing may be partially supported", false, `status=${patch.status}`);
-  }
+  check(
+    "A SQL-looking name is stored verbatim, not executed",
+    injected.status === 201 && injected.json?.data?.name === nastyName,
+    `status=${injected.status} name=${injected.json?.data?.name}`
+  );
+  const afterInjection = await api("/api/scenarios");
+  check(
+    "The table still exists after the injection attempt (no rows lost)",
+    afterInjection.status === 200 &&
+      (afterInjection.json?.data?.scenarios ?? []).some((row) => row.id === injected.json?.data?.id)
+  );
+  const injectedRow = await api(`/api/scenarios/${injected.json?.data?.id}`);
+  check(
+    "The injected description is stored as text, not applied",
+    injectedRow.json?.data?.description === nastyDescription
+  );
+  const shareWithQuote = await api(
+    `/api/scenarios/share/${shareId}%27%20OR%201%3D1--`
+  );
+  check(
+    "A crafted share-id lookup neither matches rows nor errors",
+    shareWithQuote.status === 404,
+    `status=${shareWithQuote.status}`
+  );
+  await api(`/api/scenarios/${injected.json?.data?.id}`, { method: "DELETE" });
+
+  // Unicode and long text survive the jsonb round-trip.
+  const unicodeWorkload = { ...workload, workloadName: "परीक्षा पोर्टल — 試験 🎓" };
+  const unicode = await api("/api/scenarios", {
+    method: "POST",
+    body: { name: "Unicode scenario ✅", workload: unicodeWorkload },
+  });
+  const unicodeBack = await api(`/api/scenarios/${unicode.json?.data?.id}`);
+  check(
+    "Unicode workload names survive the jsonb round-trip",
+    unicodeBack.json?.data?.inputs?.workload?.workloadName === unicodeWorkload.workloadName,
+    JSON.stringify(unicodeBack.json?.data?.inputs?.workload?.workloadName)
+  );
+  await api(`/api/scenarios/${unicode.json?.data?.id}`, { method: "DELETE" });
+
+  check(
+    "Stored inputs include the simulator settings actually used (so Restore reproduces them)",
+    typeof fetched.json?.data?.inputs?.targetUtilization === "number" &&
+      typeof fetched.json?.data?.inputs?.minInstances === "number" &&
+      typeof fetched.json?.data?.inputs?.scaleUpDelayHours === "number" &&
+      typeof fetched.json?.data?.inputs?.instanceType === "string",
+    JSON.stringify({
+      targetUtilization: fetched.json?.data?.inputs?.targetUtilization,
+      minInstances: fetched.json?.data?.inputs?.minInstances,
+      scaleUpDelayHours: fetched.json?.data?.inputs?.scaleUpDelayHours,
+      instanceType: fetched.json?.data?.inputs?.instanceType,
+    })
+  );
+
+  // ---------- 7. Shareable identifier -----------------------------------
+  section("7. Shareable identifier and share URLs");
+  const byShare = await api(`/api/scenarios/share/${shareId}`);
+  check("GET /api/scenarios/share/[shareId] → 200", byShare.status === 200, `status=${byShare.status}`);
+  check(
+    "Share lookup returns the same scenario as the id lookup",
+    byShare.json?.data?.id === id && byShare.json?.data?.results?.cost?.cheapest?.total === saved.cost?.cheapest?.total
+  );
+  check(
+    "Unknown share id → 404",
+    (await api("/api/scenarios/share/00000000000000000000000000000000")).status === 404
+  );
+  check(
+    "Malformed share id → 404 (never a 500)",
+    (await api("/api/scenarios/share/not a token")).status === 404
+  );
+  const sharePage = await fetch(`${BASE_URL}/scenarios/s/${shareId}`);
+  check("GET /scenarios/s/[shareId] page → 200", sharePage.status === 200);
+  const detailPage = await fetch(`${BASE_URL}/scenarios/${id}`);
+  check("GET /scenarios/[id] page → 200", detailPage.status === 200);
+  const invalidSharePage = await fetch(`${BASE_URL}/scenarios/s/nope-not-a-token`);
+  check(
+    "Invalid share page still renders (not-found state handled client-side)",
+    invalidSharePage.status === 200
+  );
+
+  // ---------- 8. Update --------------------------------------------------
+  section("8. Update (PATCH)");
+  const beforeUpdate = fetched.json.data;
+  const patch = await api(`/api/scenarios/${id}`, {
+    method: "PATCH",
+    body: { name: "Renamed by the test suite" },
+  });
+  check("PATCH /api/scenarios/[id] → 200", patch.status === 200, `status=${patch.status}`);
+  check("Name was actually updated", patch.json?.data?.name === "Renamed by the test suite");
+  check("Internal id and share id survive an update", patch.json?.data?.id === id && patch.json?.data?.shareId === shareId);
+  check(
+    "updated_at moves forward while created_at is untouched",
+    new Date(patch.json?.data?.updatedAt).getTime() > new Date(beforeUpdate.updatedAt).getTime() &&
+      new Date(patch.json?.data?.createdAt).getTime() === new Date(beforeUpdate.createdAt).getTime()
+  );
+  check(
+    "Re-reading returns the updated name (no fake optimistic state)",
+    (await api(`/api/scenarios/${id}`)).json?.data?.name === "Renamed by the test suite"
+  );
+
+  // Updating the workload recomputes the analysis server-side.
+  const biggerWorkload = { ...workload, users: 9000, peakRps: 120, storageGb: 500 };
+  const patchWorkload = await api(`/api/scenarios/${id}`, {
+    method: "PATCH",
+    body: { workload: biggerWorkload },
+  });
+  const recomputed = await api("/api/analyze", {
+    method: "POST",
+    body: { workload: biggerWorkload, instanceType: "iaasSmall" },
+  });
+  check("PATCH with a new workload → 200", patchWorkload.status === 200);
+  check(
+    "Workload update re-ran the analysis (monthly cost changed)",
+    patchWorkload.json?.data?.monthlyCost !== beforeUpdate.monthlyCost,
+    `${beforeUpdate.monthlyCost} → ${patchWorkload.json?.data?.monthlyCost}`
+  );
+  check(
+    "Recomputed snapshot equals a fresh /api/analyze of the same workload",
+    patchWorkload.json?.data?.results?.cost?.cheapest?.total ===
+      recomputed.json?.data?.cost?.cheapest?.total &&
+      patchWorkload.json?.data?.results?.elasticity?.elastic?.total ===
+        recomputed.json?.data?.elasticity?.elastic?.total
+  );
+  check(
+    "PUT behaves like PATCH",
+    (await api(`/api/scenarios/${id}`, { method: "PUT", body: { description: "via PUT" } })).status === 200
+  );
+  check(
+    "PATCH with an empty body → 400",
+    (await api(`/api/scenarios/${id}`, { method: "PATCH", body: {} })).status === 400
+  );
+  check(
+    "PATCH with a blank name → 400",
+    (await api(`/api/scenarios/${id}`, { method: "PATCH", body: { name: "   " } })).status === 400
+  );
+  check(
+    "PATCH on a scenario that does not exist → 404",
+    (await api("/api/scenarios/00000000-0000-4000-8000-000000000000", {
+      method: "PATCH",
+      body: { name: "ghost" },
+    })).status === 404
+  );
+  check(
+    "PATCH on a malformed id → 404 (never a 500)",
+    (await api("/api/scenarios/not-a-uuid", { method: "PATCH", body: { name: "ghost" } })).status === 404
+  );
 
   // ---------- 6. Delete -------------------------------------------------
   section("9. Delete");
   const del = await api(`/api/scenarios/${id}`, { method: "DELETE" });
   check("DELETE /api/scenarios/[id] → 200", del.status === 200);
   check("Deleted scenario is gone", (await api(`/api/scenarios/${id}`)).status === 404);
+  check(
+    "Its share link stops working too",
+    (await api(`/api/scenarios/share/${shareId}`)).status === 404
+  );
   check("Deleting it again → 404", (await api(`/api/scenarios/${id}`, { method: "DELETE" })).status === 404);
 
   // Clean up the second scenario

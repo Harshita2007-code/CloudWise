@@ -42,8 +42,9 @@ other: one workload, one calculation pass, three answers.
 | Language | JavaScript |
 | UI | Bootstrap 5 + React-Bootstrap, custom CloudWise theme |
 | Charts | Chart.js via react-chartjs-2 |
-| Database | PostgreSQL (Neon free tier works well) |
-| ORM | Prisma |
+| Database | PostgreSQL — Neon (free tier works well) |
+| Database driver | `@neondatabase/serverless` (HTTPS, no connection pool) |
+| Data access | Native parameterised SQL in `src/services/scenarioService.js` — no ORM |
 | Hosting | Vercel |
 
 ---
@@ -52,12 +53,16 @@ other: one workload, one calculation pass, three answers.
 
 ```
 cloudwise/
-├── prisma/
-│   └── schema.prisma                  # Scenario model (saved analyses)
+├── db/
+│   └── migrations/
+│       ├── 0001_create_scenarios.sql  # scenarios table + indexes + constraints
+│       └── README.md                  # How migrations work
 ├── scripts/
-│   ├── check-db.js                    # Honest database connectivity check
+│   ├── db-check.mjs                   # Honest database connectivity check
+│   ├── db-migrate.mjs                 # Applies db/migrations/*.sql
 │   ├── test-app.mjs                   # Routes, workspace, rules, validation (53 checks)
 │   ├── test-calculations.mjs          # Hand-verified cost + elasticity maths (63 checks)
+│   ├── test-scenarios.mjs             # Saved-scenario SQL CRUD, shares, update (55 checks)
 │   └── test-scenarios.mjs             # Saved-scenario CRUD (21 checks with a database)
 ├── src/
 │   ├── app/
@@ -102,7 +107,7 @@ cloudwise/
 │   │   ├── costHelpers.js              # Money rounding / ranking / formatting
 │   │   ├── workloadStorage.js          # sessionStorage bridge
 │   │   └── format.js
-│   └── lib/prisma.js                   # Lazy Prisma client (null when unconfigured)
+│   └── lib/db.js                       # Neon serverless connection (null when unconfigured)
 ├── .env.example · .gitignore · eslint.config.mjs · jsconfig.json
 ├── next.config.js                      # Legacy route redirects
 ├── package.json · README.md
@@ -113,7 +118,7 @@ cloudwise/
 ## 4. Installation
 
 ```bash
-npm install          # also runs prisma generate
+npm install          # installs Next.js, React, Bootstrap and @neondatabase/serverless
 cp .env.example .env.local
 npm run dev          # http://localhost:3000
 ```
@@ -149,30 +154,45 @@ Nothing requires a paid plan, a card, or an AI key.
 
 ### 5.2 Database setup (saved scenarios)
 
-1. Create a free PostgreSQL database (e.g. Neon) and copy the connection string.
-2. Put it in `.env.local` as `DATABASE_URL="postgresql://…?sslmode=require"`.
-3. Create the `Scenario` table — pick one:
-   - `npm run db:push` — syncs `schema.prisma` straight to the database (simplest), or
-   - `npm run db:migrate` — applies `prisma/migrations/` (`prisma migrate deploy`, recommended
-     for production). Check progress with `npm run db:migrate:status`.
-4. Check: `npm run db:check`
+There is no ORM. The schema is plain SQL and the queries are plain SQL.
 
-Details and the `migrate resolve` note for pre-existing databases are in
-`prisma/migrations/README.md`.
+1. Create a free database at [neon.tech](https://neon.tech) → **Connect** → copy the
+   connection string (it looks like `postgresql://user:password@host/db?sslmode=require`).
+2. Put it in `.env.local` as `DATABASE_URL="…"`.
+3. Create the table: `npm run db:migrate`
+   (`npm run db:migrate:status` shows what is applied / pending).
+4. Verify the connection **for real**: `npm run db:check`
+   → prints the PostgreSQL server version and the number of saved scenarios.
+
+How it is wired:
+
+```
+Route Handler (/api/scenarios/*)
+        │  validate input (no SQL here)
+        ▼
+scenarioService.js  ── parameterised SQL ($1, $2, …) ──▶
+        │
+        ▼
+src/lib/db.js  ── neon() from @neondatabase/serverless ──▶ Neon PostgreSQL (HTTPS)
+```
+
+`@neondatabase/serverless` sends each query over HTTPS instead of holding a TCP
+connection open, which is what serverless functions need. Read `db/migrations/README.md`
+before adding a migration.
 
 ### Saved-scenario behaviour
 
 - Saving recomputes the analysis **on the server** from the submitted workload, then stores a
-  snapshot (inputs + results). A saved scenario keeps the numbers it was saved with.
-- Every scenario has a permanent link: `/scenarios/<id>`. Anyone with access to the deployment
-  who opens that link sees the same snapshot.
-- Scenarios can be compared two to four at a time (`/scenarios/compare?ids=a,b`).
-- Snapshots are **read-only**: there is no edit/rename endpoint, so a stored analysis can never
-  silently drift from the workload it was saved with (`PATCH` is rejected with 405). Save a new
-  scenario instead.
+  snapshot (`workload` + `inputs` + `results` JSONB). A saved scenario keeps the numbers it was
+  saved with.
+- Every scenario has two identifiers: an internal `id` (uuid) and a public share token
+  `shareId`. The shareable link is `/scenarios/s/<shareId>` — it never exposes the internal id.
+- Scenarios can be **renamed** or **re-saved with a new workload** (`PATCH /api/scenarios/[id]`
+  — the analysis is recomputed server-side), deleted, restored into the workspace, and compared
+  two to four at a time (`/scenarios/compare?ids=a,b`).
 - Database problems are reported plainly: `503` “database unreachable / storage not configured”
-  or “run `db:push` to create the table” — never a fake success state, and never a raw
-  connection string in the response.
+  or “run `npm run db:migrate` to create the table” — never a fake success state, and never a
+  raw connection string in the response.
 
 Without `DATABASE_URL` the app runs fully except for saving scenarios: the scenario pages
 say **“Scenario storage is not configured”** with setup steps, and `POST /api/scenarios`
@@ -184,8 +204,9 @@ returns `503`. Nothing is faked or silently kept in memory.
 2. Project → **Settings → Environment Variables** → add `DATABASE_URL` and
    `NEXT_PUBLIC_APP_URL` for Production, Preview and Development.
 3. Redeploy (environment changes only apply to new deployments).
-4. Verify `https://<your-app>.vercel.app/api/health` returns `"success": true`, then run
-   `npm run db:push` against the production database once.
+4. Verify `https://<your-app>.vercel.app/api/health` returns `"success": true`.
+5. Run `npm run db:migrate` once against the production database (locally, with the Neon
+   production `DATABASE_URL` in `.env.local`).
 
 ### 5.4 Credential safety
 
@@ -321,12 +342,17 @@ The former separate feature pages permanently redirect into the workspace (confi
 npm run build && npm start        # terminal 1
 npm test                          # routes, workspace, rules, validation
 npm run test:calc                 # hand-verified cost + elasticity maths
-npm run test:scenarios            # saved-scenario CRUD (needs DATABASE_URL + db:push)
+npm run test:scenarios            # saved-scenario CRUD (needs DATABASE_URL + db:migrate)
 ```
 
 All suites call the real running API — no mocks. With no `DATABASE_URL`,
 `test:scenarios` verifies the honest `503` path and reports the CRUD tests as **skipped**
 rather than passing them silently.
+
+`test:scenarios` covers: create (including the generated share id), list, read by id, read by
+share token, update (name/description and workload → server-side re-analysis), delete, compare,
+empty list, invalid ids, SQL-injection-shaped input, Unicode round-trip, and the 404/400/503
+failure paths.
 
 ---
 
