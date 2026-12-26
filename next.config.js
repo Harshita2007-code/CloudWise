@@ -1,13 +1,17 @@
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
 
-  /**
-   * The workload form, recommendation, cost comparison and elasticity simulator
-   * now live as sections of the single Cloud Analysis Workspace (/workspace).
-   * These permanent redirects keep every old link working — deep links jump
-   * straight to the relevant section of the workspace.
-   */
+  // Embed the Git commit hash during the Netlify build.
+  env: {
+    CLOUDWISE_COMMIT:
+      process.env.COMMIT_REF ||
+      process.env.GIT_COMMIT_SHA ||
+      process.env.VERCEL_GIT_COMMIT_SHA ||
+      "unknown",
+  },
+
   async redirects() {
     return [
       { source: "/workload", destination: "/workspace#workload", permanent: true },
