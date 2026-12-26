@@ -122,15 +122,27 @@ export default function DashboardPage() {
   ];
 
   return (
-    <section className="cw-section pt-5">
+    <section className="cw-section cw-surface-page pt-5 pb-5">
       <Container>
-        <h1 className="fw-bold mb-1" style={{ color: "var(--cw-navy)" }}>
-          Dashboard
-        </h1>
-        <p className="text-muted mb-4">
-          Your cloud workload analysis and cost optimization tools, plus the reference
-          configuration and pricing model every estimate is built on.
-        </p>
+        <div className="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
+          <div>
+            <h1 className="fw-bold mb-1" style={{ color: "var(--cw-navy)", letterSpacing: "-0.02em" }}>
+              Dashboard
+            </h1>
+            <p className="text-muted mb-0">
+              Your cloud workload analysis and cost optimization tools, plus the reference
+              configuration and pricing model every estimate is built on.
+            </p>
+          </div>
+          <div className="d-flex flex-wrap gap-2">
+            <Link href="/scenarios" className="btn btn-outline-secondary fw-semibold px-3">
+              View Scenarios
+            </Link>
+            <Link href="/workspace" className="btn cw-btn-primary px-3">
+              New Analysis
+            </Link>
+          </div>
+        </div>
 
         {/* Feature cards */}
         <Row className="g-4 mb-4">
