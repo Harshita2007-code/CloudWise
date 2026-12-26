@@ -14,6 +14,22 @@
 import { NextResponse } from "next/server";
 import { buildHealthPayload } from "@/lib/health";
 
+
 export async function GET() {
-  return NextResponse.json(buildHealthPayload(), { status: 200 });
+  const rollNo = process.env.ROLL_NO;
+  const commit =
+  process.env.COMMIT_REF ||
+  process.env.VERCEL_GIT_COMMIT_SHA ||
+  process.env.GIT_COMMIT_SHA ||
+  "unknown";
+
+  return Response.json({
+    success: true,
+    service: "cloudwise-api",
+    status: "healthy",
+    roll_no: rollNo || "NOT_CONFIGURED",
+    problem: 2,
+    commit,
+  });
 }
+
